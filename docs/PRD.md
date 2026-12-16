@@ -40,7 +40,7 @@ All of these ship at launch.
 | R1 | `GET /<slug>` sends a **302** to the link's target. It's a 302, not a 301, so browsers don't cache it and edits take effect immediately. |
 | R2 | Slugs are matched case-insensitively. `/Dinner` and `/dinner` are the same link. |
 | R3 | An unknown or disabled slug shows a branded SEES 404 page with a 404 status, not a blank error. |
-| R4 | `go.seesunilag.com/` with no slug redirects to the SEES main site. |
+| R4 | `go.seesunilag.com/` with no slug is the **admin login**. It redirects to `/admin`, where Cloudflare Access shows its SEES-branded sign-in page (email, then a one-time code). A signed-in manager goes straight to the admin page. |
 | R5 | Every successful redirect adds 1 to the link's click count and records the time. Counting must never slow the redirect down. |
 
 ### Managing links (admin, login required)
@@ -95,5 +95,5 @@ All of these ship at launch.
 
 ## 8. Open questions (for Tayo)
 
-1. **Where does `go.seesunilag.com/` go?** The SEES main site URL is needed for R4.
-2. **Who's on the allow-list at launch?** STH core team only, or excos too?
+1. ~~Where does `go.seesunilag.com/` go?~~ Decided 16 Dec: it's the admin login (R4).
+2. **Who's on the allow-list at launch?** The allow-list is the set of email addresses Cloudflare Access lets sign in. Should it be the STH core team only, or excos too?

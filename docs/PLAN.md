@@ -21,12 +21,13 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 - **The SEES Cloudflare account. Only Tayo has access**, and nobody else on the team needs it.
 - The final review and merge of every PR. `main` is protected, and CODEOWNERS makes Tayo the required reviewer.
 - Every production deploy, run from Tayo's machine.
-- Answering the PRD's open questions: the root redirect URL and the allow-list.
+- Answering the PRD's open question: who's on the allow-list (the emails allowed to sign in).
 
 **Cloudflare tasks (about 20 minutes in total):**
 1. Create the D1 database `sees-links` and give Nation its `database_id` for `wrangler.toml`. It isn't a secret.
 2. Zero Trust → Access → create an application covering `go.seesunilag.com/admin*` and `go.seesunilag.com/api/*`. Policy: an email allow-list, with one-time PIN login. Give Nation the **AUD tag** and the **team domain** for `wrangler.toml` `[vars]`. Neither is a secret.
-3. First deploy, then add the Worker custom domain `go.seesunilag.com`.
+3. Zero Trust → Settings → Custom pages → **login page**: set the name to "SEES Links", the SEES logo and the SEES colours. This is the login form people see at `go.seesunilag.com/`.
+4. First deploy, then add the Worker custom domain `go.seesunilag.com`.
 
 **Done when:** the site is live on `go.seesunilag.com` and the launch links are seeded.
 
@@ -90,7 +91,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
    - `GET /:slug` lowercases the slug, looks it up, and sends a 302 to the target.
    - Missing or disabled → serve Udeme's `404.html` with a 404 status.
    - The `clicks` and `last_click` update runs inside `ctx.waitUntil()`, so the redirect never waits on the write.
-   - `GET /` → 302 to the SEES main site.
+   - `GET /` → 302 to `/admin`. That makes the home URL the admin login, because Access intercepts `/admin` and shows its sign-in page.
    - Tests: hit, miss, disabled, uppercase slug, click count goes up.
 3. **Links API PR:**
    - `GET /api/links?q=`, `POST /api/links` and `PATCH /api/links/:slug`, exactly as in §3.
@@ -121,7 +122,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
    - **Disable and enable**, with a confirm step before disabling.
    - **Copy short URL**, with a "Copied" toast.
    - **QR code** download as a PNG, generated in the browser. A small library like `qrcode` is fine.
-3. **404 page:** `public/404.html`. SEES-branded, says the link doesn't exist or was turned off, and links to the SEES site.
+3. **404 page:** `public/404.html`. SEES-branded, says the link doesn't exist or was turned off, with no link to the admin page.
 4. **Switch to the real API:** remove the mock, point at `/api/*` on `pnpm dev`, and fix whatever doesn't match.
 5. **Mobile pass:** test everything at 375 px wide with no horizontal scroll and buttons big enough for thumbs.
 
@@ -218,7 +219,7 @@ Error bodies always look like `{"error": "<code>", "message": "<human readable>"
 
 | Path | Result |
 |---|---|
-| `/` | 302 → SEES main site |
+| `/` | 302 → `/admin`. Access shows the sign-in page there, so the home URL is the admin login. |
 | `/<slug>` | 302 → target, and the click is counted |
 | unknown or disabled slug | 404 + `public/404.html` |
 
@@ -259,7 +260,7 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
 - [ ] A link created in `/admin` in production redirects, and its click count goes up
 - [ ] `curl https://go.seesunilag.com/api/links` with no token → 403
 - [ ] Unknown slug → branded 404 page
-- [ ] `go.seesunilag.com/` → SEES main site
+- [ ] `go.seesunilag.com/` → the SEES-branded sign-in page; after login, the admin page
 - [ ] The admin page works on a phone
 - [ ] CI is green on `main`
 - [ ] The README gets a new dev running in under 5 minutes, with no Cloudflare account
