@@ -1,0 +1,301 @@
+import { api, usingMock } from './api';
+import { ApiError, errorMessage } from './errors';
+import type { IconName } from './icons';
+import { setMockRole } from './mock';
+import type { Me, Role } from './types';
+import { avatar, button, el, icon } from './ui';
+import { mountLinks, type LinksController } from './views/links';
+
+type Route = 'links';
+
+const app = document.getElementById('app')!;
+const COLLAPSE_KEY = 'sees:rail-collapsed';
+
+let me: Me | null = null;
+let route: Route = 'links';
+let linksController: LinksController | null = null;
+let routeNavigator: (() => void) | null = null;
+
+function roleLabel(role: Role): string {
+  return role === 'owner' ? 'Owner' : 'Admin';
+}
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(value: boolean): void {
+  try {
+    localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0');
+  } catch {
+    /* private mode — collapse just won't persist */
+  }
+}
+
+async function boot(): Promise<void> {
+  try {
+    me = await api.me();
+  } catch (error) {
+    renderBootError(error);
+    return;
+  }
+  renderShell();
+  routeNavigator?.();
+}
+
+function renderBootError(error: unknown): void {
+  app.removeAttribute('aria-busy');
+  app.className = 'boot-screen';
+  const denied = error instanceof ApiError && error.status === 403;
+  const title = denied ? "You don't have access" : "Couldn't load SEES Links";
+  const text = denied
+    ? 'Ask the owner to add your email, then try again.'
+    : errorMessage(error);
+  const children: Node[] = [
+    el('img', { class: 'boot-card-logo', src: './sees-logo-green.png', alt: '', width: '72', height: '72' }),
+    el('h1', { class: 'boot-card-title' }, title),
+    el('p', { class: 'boot-card-text' }, text),
+  ];
+  if (!denied) {
+    children.push(button('Try again', { variant: 'primary', onClick: () => window.location.reload() }));
+  }
+  app.replaceChildren(el('div', { class: 'boot-card' }, ...children));
+}
+
+interface NavRef {
+  target: Route;
+  root: HTMLAnchorElement;
+  iconWrap: HTMLElement;
+  iconName: IconName;
+}
+
+function renderShell(): void {
+  if (!me) return;
+  const currentMe = me;
+  let collapsed = readCollapsed();
+  const navRefs: NavRef[] = [];
+
+  app.className = 'app';
+  app.removeAttribute('aria-busy');
+  app.replaceChildren();
+
+  // --- Sidebar (desktop) --------------------------------------------------
+  const railNavItem = (target: Route, label: string, iconName: IconName): HTMLAnchorElement => {
+    const iconWrap = el('span', { class: 'nav-icon' }, icon(iconName));
+    const link = el(
+      'a',
+      { class: 'nav-item', href: `#${target}`, title: label, 'data-nav': target },
+      iconWrap,
+      el('span', { class: 'nav-label' }, label),
+    );
+    navRefs.push({ target, root: link, iconWrap, iconName });
+    return link;
+  };
+
+  const railNav = el(
+    'nav',
+    { class: 'rail-nav', 'aria-label': 'Primary' },
+    railNavItem('links', 'Links', 'link'),
+  );
+
+  const collapseBtn = el(
+    'button',
+    {
+      class: 'rail-collapse',
+      type: 'button',
+      title: 'Collapse sidebar',
+      'aria-label': 'Collapse sidebar',
+      'aria-expanded': 'true',
+      onclick: () => toggleCollapse(),
+    },
+    el('span', { class: 'nav-icon' }, icon('sidebar-left')),
+    el('span', { class: 'nav-label' }, 'Collapse sidebar'),
+  );
+
+  const devSwitch = usingMock
+    ? el(
+        'button',
+        {
+          class: 'dev-switch',
+          type: 'button',
+          title: 'Mock data only: switch between owner and admin view',
+          onclick: () => void switchMockRole(),
+        },
+        el('span', { class: 'dev-dot', 'aria-hidden': 'true' }),
+        el('span', { class: 'dev-text' }, `Mock data · view as ${currentMe.role === 'owner' ? 'admin' : 'owner'}`),
+      )
+    : null;
+
+  const railMe = el(
+    'div',
+    { class: 'rail-me' },
+    avatar(currentMe.email),
+    el(
+      'span',
+      { class: 'rail-me-text' },
+      el('span', { class: 'rail-me-email', title: currentMe.email }, currentMe.email),
+      el('span', { class: 'rail-me-role' }, roleLabel(currentMe.role)),
+    ),
+  );
+
+  const rail = el(
+    'aside',
+    { class: 'rail-wrap' },
+    el(
+      'div',
+      { class: 'rail' },
+      el(
+        'a',
+        { class: 'brand', href: '#links', 'aria-label': 'SEES Links home' },
+        el('img', {
+          class: 'brand-logo',
+          src: './sees-logo-white.png',
+          alt: '',
+          width: '48',
+          height: '48',
+        }),
+        el(
+          'span',
+          { class: 'brand-text' },
+          el('span', { class: 'brand-name' }, 'SEES Links'),
+          el('span', { class: 'brand-sub mono' }, 'go.seesunilag.com'),
+        ),
+      ),
+      railNav,
+      el('div', { class: 'rail-spacer' }),
+      devSwitch,
+      railMe,
+      collapseBtn,
+    ),
+  );
+
+  // --- Top bar (mobile) ---------------------------------------------------
+  const topbar = el(
+    'header',
+    { class: 'topbar' },
+    el(
+      'a',
+      { class: 'brand brand-mobile', href: '#links', 'aria-label': 'SEES Links home' },
+      el('img', {
+        class: 'brand-logo',
+        src: './sees-logo-green.png',
+        alt: '',
+        width: '36',
+        height: '36',
+      }),
+      el('span', { class: 'brand-name' }, 'SEES Links'),
+    ),
+    el(
+      'div',
+      { class: 'topbar-me' },
+      el(
+        'span',
+        { class: 'topbar-me-text' },
+        el('span', { class: 'topbar-email', title: currentMe.email }, currentMe.email),
+        el('span', { class: 'topbar-role' }, roleLabel(currentMe.role)),
+      ),
+      avatar(currentMe.email),
+    ),
+  );
+
+  // --- Bottom dock (mobile) ----------------------------------------------
+  const dockItem = (target: Route, label: string, iconName: IconName): HTMLAnchorElement => {
+    const iconWrap = el('span', { class: 'nav-icon' }, icon(iconName));
+    const link = el(
+      'a',
+      { class: 'dock-item', href: `#${target}`, 'data-nav': target },
+      iconWrap,
+      el('span', { class: 'dock-label' }, label),
+    );
+    navRefs.push({ target, root: link, iconWrap, iconName });
+    return link;
+  };
+
+  const newDockBtn = el(
+    'button',
+    {
+      class: 'dock-new',
+      type: 'button',
+      'aria-label': 'New link',
+      title: 'New link',
+      onclick: () => openNewFromDock(),
+    },
+    icon('plus'),
+  );
+
+  const dock = el(
+    'nav',
+    { class: 'dock', 'aria-label': 'Primary' },
+    dockItem('links', 'Links', 'link'),
+    newDockBtn,
+  );
+
+  const view = el('main', { class: 'main', id: 'view', tabindex: '-1' });
+  const content = el('div', { class: 'content' }, topbar, view);
+
+  app.append(rail, content, dock);
+
+  updateNavRefs();
+  applyCollapsed(collapsed);
+
+  // --- Shell helpers ------------------------------------------------------
+  function updateNavRefs(): void {
+    for (const ref of navRefs) {
+      const active = ref.target === route;
+      if (active) ref.root.setAttribute('aria-current', 'page');
+      else ref.root.removeAttribute('aria-current');
+      ref.iconWrap.replaceChildren(icon(ref.iconName, active ? 'solid' : 'outline'));
+    }
+  }
+
+  function applyCollapsed(next: boolean): void {
+    collapsed = next;
+    app.classList.toggle('is-collapsed', collapsed);
+    const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+    collapseBtn.setAttribute('aria-label', label);
+    collapseBtn.title = label;
+  }
+
+  function toggleCollapse(): void {
+    const next = !collapsed;
+    writeCollapsed(next);
+    applyCollapsed(next);
+  }
+
+  function openNewFromDock(): void {
+    linksController?.openCreate();
+  }
+
+  function renderRoute(): void {
+    updateNavRefs();
+    view.replaceChildren();
+    linksController = mountLinks(view);
+    document.title = 'Links · SEES Links';
+    window.scrollTo(0, 0);
+  }
+
+  async function switchMockRole(): Promise<void> {
+    const next: Role = currentMe.role === 'owner' ? 'admin' : 'owner';
+    setMockRole(next);
+    me = await api.me();
+    renderShell();
+    routeNavigator?.();
+  }
+
+  // The global hashchange listener calls this navigator, so re-rendering the
+  // shell never leaves a stale listener behind.
+  routeNavigator = renderRoute;
+}
+
+function handleHashChange(): void {
+  routeNavigator?.();
+}
+
+window.addEventListener('hashchange', handleHashChange);
+
+void boot();
