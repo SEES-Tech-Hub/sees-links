@@ -599,6 +599,408 @@
     }
   }
 
+  /* ---------- Loading skeletons ---------- */
+  .skeleton {
+    position: relative;
+    display: block;
+    height: 0.75rem;
+    overflow: hidden;
+    background: #e8eeec;
+    border-radius: 999px;
+    color: transparent;
+    user-select: none;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 10%,
+      rgb(255 255 255 / 0.85) 50%,
+      transparent 90%
+    );
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+
+  .sk-line {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .sk-line-label {
+    height: 0.9375rem;
+  }
+
+  .sk-line-value {
+    height: 1.3125rem;
+  }
+
+  .sk-line-strong {
+    height: 1.5rem;
+  }
+
+  .sk-line-creator {
+    height: 2.5rem;
+  }
+
+  .link-skeleton,
+  .person-skeleton {
+    pointer-events: none;
+  }
+
+  /* Link cards */
+  .link-skeleton .link-target {
+    align-items: center;
+  }
+
+  .sk-line-slug {
+    height: 1.35rem;
+  }
+
+  .sk-line-url {
+    height: 1.125rem;
+  }
+
+  .sk-slug {
+    width: 4rem;
+    height: 0.875rem;
+  }
+
+  .sk-url {
+    width: 10.5rem;
+    height: 0.625rem;
+  }
+
+  .link-skeleton .sk-badge {
+    flex: none;
+    width: 4.5rem;
+    height: 1.53125rem;
+  }
+
+  .link-skeleton .sk-target-label {
+    flex: none;
+  }
+
+  .link-skeleton .sk-label {
+    width: 3.25rem;
+    height: 0.5rem;
+  }
+
+  .sk-line-target {
+    height: 1.21875rem;
+  }
+
+  .link-skeleton .sk-target-value {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sk-target {
+    width: 76%;
+    height: 0.625rem;
+  }
+
+  .sk-meta-label {
+    height: 0.5rem;
+  }
+
+  .link-meta .meta-item:nth-child(1) .sk-meta-label {
+    width: 2.4rem;
+  }
+
+  .link-meta .meta-item:nth-child(2) .sk-meta-label {
+    width: 3.9rem;
+  }
+
+  .link-meta .meta-item:nth-child(3) .sk-meta-label {
+    width: 4.125rem;
+  }
+
+  .sk-strong {
+    width: 1.25rem;
+    height: 0.75rem;
+  }
+
+  .sk-value {
+    width: 5rem;
+    height: 0.625rem;
+  }
+
+  .sk-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+  }
+
+  .sk-button {
+    flex: 1 1 auto;
+    height: 2.5rem;
+    border-radius: 10px;
+  }
+
+  .sk-button-icon {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 10px;
+  }
+
+  .link-skeleton:nth-of-type(2) .sk-slug {
+    width: 5.5rem;
+  }
+
+  .link-skeleton:nth-of-type(2) .sk-url {
+    width: 11.25rem;
+  }
+
+  .link-skeleton:nth-of-type(2) .sk-target {
+    width: 84%;
+  }
+
+  .link-skeleton:nth-of-type(3) .sk-slug {
+    width: 4.5rem;
+  }
+
+  .link-skeleton:nth-of-type(3) .sk-url {
+    width: 11rem;
+  }
+
+  .link-skeleton:nth-of-type(3) .sk-target {
+    width: 72%;
+  }
+
+  .link-skeleton:nth-of-type(4) .sk-slug {
+    width: 5rem;
+  }
+
+  .link-skeleton:nth-of-type(4) .sk-url {
+    width: 10.75rem;
+  }
+
+  .link-skeleton:nth-of-type(4) .sk-target {
+    width: 66%;
+  }
+
+  /* Desktop table */
+  .link-skeleton-row {
+    pointer-events: none;
+  }
+
+  .sk-line-cell-slug {
+    height: 1.40625rem;
+  }
+
+  .sk-cell-slug {
+    width: 4.5rem;
+    height: 0.75rem;
+  }
+
+  .sk-line-cell-short {
+    height: 1.125rem;
+    margin-top: 2px;
+  }
+
+  .sk-cell-short {
+    width: 9.5rem;
+    height: 0.625rem;
+  }
+
+  .sk-line-cell-target {
+    height: 1.21875rem;
+  }
+
+  .sk-cell-target {
+    width: 78%;
+    height: 0.625rem;
+  }
+
+  .sk-line-cell-count {
+    height: 1.40625rem;
+  }
+
+  .sk-cell-count {
+    width: 1.5rem;
+    height: 0.75rem;
+  }
+
+  .sk-line-cell-last {
+    height: 1.21875rem;
+  }
+
+  .sk-cell-last {
+    width: 4.5rem;
+    height: 0.625rem;
+  }
+
+  .sk-table-creator {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0 auto;
+    border-radius: 50%;
+  }
+
+  .sk-table-badge {
+    width: 4.5rem;
+    height: 1.53125rem;
+  }
+
+  .sk-table-copy {
+    width: 4.9rem;
+    height: 2.5rem;
+    border-radius: 10px;
+  }
+
+  .sk-table-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 10px;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(2) .sk-cell-slug {
+    width: 5.5rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(2) .sk-cell-short {
+    width: 10.5rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(2) .sk-cell-target {
+    width: 82%;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(3) .sk-cell-slug {
+    width: 4.2rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(3) .sk-cell-short {
+    width: 9rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(3) .sk-cell-target {
+    width: 72%;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(4) .sk-cell-slug {
+    width: 4.8rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(4) .sk-cell-short {
+    width: 9.8rem;
+  }
+
+  .link-skeleton-table tbody tr:nth-child(4) .sk-cell-target {
+    width: 66%;
+  }
+
+  /* People rows */
+  .person-skeleton .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+
+  .sk-line-person-email {
+    height: 1.40625rem;
+  }
+
+  .sk-person-email {
+    width: 72%;
+    height: 0.75rem;
+  }
+
+  .sk-line-person-meta {
+    height: 1.125rem;
+    margin-top: 2px;
+  }
+
+  .sk-person-meta {
+    width: 7rem;
+    height: 0.5625rem;
+  }
+
+  .sk-person-meta-wrap {
+    white-space: normal;
+  }
+
+  .sk-person-meta-seg {
+    display: inline-block;
+    height: 0.5625rem;
+    margin-right: 0.375rem;
+    vertical-align: middle;
+  }
+
+  .sk-person-meta-seg:last-child {
+    margin-right: 0;
+  }
+
+  .sk-person-meta-seg-1 {
+    width: 3.5rem;
+  }
+
+  .sk-person-meta-seg-2 {
+    width: 10rem;
+  }
+
+  .sk-person-meta-seg-3 {
+    width: 2rem;
+  }
+
+  .sk-person-badge {
+    flex: none;
+    width: 3.9rem;
+    height: 1.53125rem;
+    padding: 0;
+  }
+
+  .sk-person-remove {
+    flex: none;
+    width: 5.75rem;
+    height: 2.5rem;
+    padding: 0;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 900px) {
+    .sk-line-creator {
+      height: 2.75rem;
+    }
+
+    .sk-avatar {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .sk-button,
+    .sk-button-icon {
+      height: 2.75rem;
+    }
+
+    .sk-button-icon {
+      width: 2.75rem;
+    }
+
+    .sk-person-remove {
+      height: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      opacity: 0;
+      animation: none;
+    }
+  }
+
+  @keyframes skeleton-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
   @keyframes row-flash {
     0% {
       background-color: rgb(143 240 214 / 0.55);

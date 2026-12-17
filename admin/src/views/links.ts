@@ -13,8 +13,8 @@ import {
   icon,
   openPopover,
   positionFloating,
-  seesLoader,
   setButtonBusy,
+  skeletonLine,
   toast,
   type PopoverHandle,
 } from '../ui';
@@ -81,7 +81,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   const searchBox = el('div', { class: 'search' }, icon('search'), searchInput);
 
   // --- List ---------------------------------------------------------------
-  const list = el('div', { class: 'link-list' }, seesLoader('Loading links…'));
+  const list = el('div', { class: 'link-list' });
 
   // --- Create dialog (modal on desktop, bottom sheet on mobile) -----------
   const slugInput = el('input', {
@@ -321,7 +321,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   async function load(): Promise<void> {
     const token = ++loadToken;
     if (links.length === 0) {
-      list.replaceChildren(seesLoader('Loading links…'));
+      renderLinkSkeleton();
     } else {
       list.classList.add('is-loading');
     }
@@ -457,29 +457,171 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
   }
 
+  function renderTableHead(): HTMLTableSectionElement {
+    return el(
+      'thead',
+      {},
+      el(
+        'tr',
+        {},
+        el('th', { class: 'col-link', scope: 'col' }, 'Link'),
+        el('th', { class: 'col-target', scope: 'col' }, 'Destination'),
+        el('th', { class: 'col-clicks', scope: 'col' }, 'Clicks'),
+        el('th', { class: 'col-last', scope: 'col' }, 'Last click'),
+        el('th', { class: 'col-creator', scope: 'col' }, 'Created by'),
+        el('th', { class: 'col-status', scope: 'col' }, 'Status'),
+        el(
+          'th',
+          { class: 'col-actions', scope: 'col' },
+          el('span', { class: 'sr-only' }, 'Actions'),
+        ),
+      ),
+    );
+  }
+
+  function renderSkeletonCard(): HTMLElement {
+    return el(
+      'article',
+      { class: 'card link-card link-skeleton', 'aria-hidden': 'true' },
+      el(
+        'div',
+        { class: 'link-top' },
+        el(
+          'div',
+          { class: 'link-id' },
+          skeletonLine('sk-line-slug', 'sk-slug'),
+          skeletonLine('sk-line-url', 'sk-url'),
+        ),
+        el('span', { class: 'skeleton sk-badge' }),
+      ),
+      el(
+        'div',
+        { class: 'link-target' },
+        skeletonLine('sk-line-label sk-target-label', 'sk-label'),
+        skeletonLine('sk-line-target sk-target-value', 'sk-target'),
+      ),
+      el(
+        'div',
+        { class: 'link-meta' },
+        el(
+          'div',
+          { class: 'meta-item' },
+          skeletonLine('sk-line-label', 'sk-meta-label'),
+          skeletonLine('sk-line-strong', 'sk-strong'),
+        ),
+        el(
+          'div',
+          { class: 'meta-item' },
+          skeletonLine('sk-line-label', 'sk-meta-label'),
+          skeletonLine('sk-line-value', 'sk-value'),
+        ),
+        el(
+          'div',
+          { class: 'meta-item meta-item-wide meta-creator' },
+          skeletonLine('sk-line-label', 'sk-meta-label'),
+          skeletonLine('sk-line-creator', 'sk-avatar'),
+        ),
+      ),
+      el(
+        'div',
+        { class: 'link-actions' },
+        el('span', { class: 'skeleton sk-button' }),
+        el('span', { class: 'skeleton sk-button-icon' }),
+      ),
+    );
+  }
+
+  function renderSkeletonTableRow(): HTMLTableRowElement {
+    return el(
+      'tr',
+      { class: 'link-row link-skeleton-row', 'aria-hidden': 'true' },
+      el(
+        'td',
+        { class: 'col-link' },
+        skeletonLine('sk-line-cell-slug', 'sk-cell-slug'),
+        skeletonLine('sk-line-cell-short', 'sk-cell-short'),
+      ),
+      el(
+        'td',
+        { class: 'col-target' },
+        skeletonLine('sk-line-cell-target', 'sk-cell-target'),
+      ),
+      el(
+        'td',
+        { class: 'col-clicks' },
+        skeletonLine('sk-line-cell-count', 'sk-cell-count'),
+      ),
+      el(
+        'td',
+        { class: 'col-last' },
+        skeletonLine('sk-line-cell-last', 'sk-cell-last'),
+      ),
+      el(
+        'td',
+        { class: 'col-creator' },
+        el('span', { class: 'skeleton sk-table-creator' }),
+      ),
+      el(
+        'td',
+        { class: 'col-status' },
+        el('span', { class: 'skeleton sk-table-badge' }),
+      ),
+      el(
+        'td',
+        { class: 'col-actions' },
+        el(
+          'div',
+          { class: 'row-actions' },
+          el('span', { class: 'skeleton sk-table-copy' }),
+          el('span', { class: 'skeleton sk-table-icon' }),
+        ),
+      ),
+    );
+  }
+
+  function renderLinkSkeleton(): void {
+    closeOpenMenu();
+    closePopover();
+    openMenu = null;
+    list.classList.remove('is-cards', 'is-table');
+    const status = el(
+      'span',
+      { class: 'sr-only', role: 'status', 'aria-live': 'polite' },
+      'Loading links…',
+    );
+    if (desktopQuery.matches) {
+      list.classList.add('is-table');
+      list.replaceChildren(
+        status,
+        el(
+          'div',
+          { class: 'table-wrap' },
+          el(
+            'table',
+            { class: 'links-table link-skeleton-table', 'aria-hidden': 'true' },
+            renderTableHead(),
+            el(
+              'tbody',
+              {},
+              ...[0, 1, 2, 3].map(() => renderSkeletonTableRow()),
+            ),
+          ),
+        ),
+      );
+    } else {
+      list.classList.add('is-cards');
+      list.replaceChildren(
+        status,
+        ...[0, 1, 2, 3].map(() => renderSkeletonCard()),
+      );
+    }
+  }
+
   function renderTable(flash: string | null): HTMLElement {
     const table = el(
       'table',
       { class: 'links-table' },
-      el(
-        'thead',
-        {},
-        el(
-          'tr',
-          {},
-          el('th', { class: 'col-link', scope: 'col' }, 'Link'),
-          el('th', { class: 'col-target', scope: 'col' }, 'Destination'),
-          el('th', { class: 'col-clicks', scope: 'col' }, 'Clicks'),
-          el('th', { class: 'col-last', scope: 'col' }, 'Last click'),
-          el('th', { class: 'col-creator', scope: 'col' }, 'Created by'),
-          el('th', { class: 'col-status', scope: 'col' }, 'Status'),
-          el(
-            'th',
-            { class: 'col-actions', scope: 'col' },
-            el('span', { class: 'sr-only' }, 'Actions'),
-          ),
-        ),
-      ),
+      renderTableHead(),
       el(
         'tbody',
         {},
@@ -922,6 +1064,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
     closeOpenMenu();
     if (links.length > 0) renderList();
+    else if (list.getAttribute('aria-busy') === 'true') renderLinkSkeleton();
   };
   desktopQuery.addEventListener('change', onDesktopChange);
 

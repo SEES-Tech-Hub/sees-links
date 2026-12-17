@@ -7,8 +7,8 @@ import {
   button,
   confirmAction,
   el,
-  seesLoader,
   setButtonBusy,
+  skeletonLine,
   toast,
 } from '../ui';
 
@@ -39,7 +39,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
 
   const sub = el('p', { class: 'view-sub' }, 'Loading people…');
   const alert = el('p', { class: 'form-error alert', role: 'alert', hidden: true });
-  const list = el('div', { class: 'people-list' }, seesLoader('Loading people…'));
+  const list = el('div', { class: 'people-list' });
 
   const head = el(
     'header',
@@ -150,10 +150,11 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
   async function load(): Promise<void> {
     const token = ++loadToken;
     if (people.length === 0) {
-      list.replaceChildren(seesLoader('Loading people…'));
+      renderPeopleSkeleton();
     } else {
       list.classList.add('is-loading');
     }
+    list.setAttribute('aria-busy', 'true');
     try {
       const data = await api.listPeople();
       if (token !== loadToken) return;
@@ -173,8 +174,51 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       );
       sub.textContent = 'Could not load people';
     } finally {
-      if (token === loadToken) list.classList.remove('is-loading');
+      if (token === loadToken) {
+        list.classList.remove('is-loading');
+        list.removeAttribute('aria-busy');
+      }
     }
+  }
+
+  function renderPersonSkeleton(isAdmin: boolean): HTMLElement {
+    const meta = isAdmin
+      ? el(
+          'p',
+          { class: 'person-meta sk-person-meta-wrap' },
+          el('span', { class: 'skeleton sk-person-meta-seg sk-person-meta-seg-1' }),
+          el('span', { class: 'skeleton sk-person-meta-seg sk-person-meta-seg-2' }),
+          el('span', { class: 'skeleton sk-person-meta-seg sk-person-meta-seg-3' }),
+        )
+      : skeletonLine('sk-line-person-meta', 'sk-person-meta');
+    return el(
+      'article',
+      { class: 'card person-card person-skeleton', 'aria-hidden': 'true' },
+      el('span', { class: 'avatar skeleton' }),
+      el(
+        'div',
+        { class: 'person-info' },
+        skeletonLine('sk-line-person-email', 'sk-person-email'),
+        meta,
+      ),
+      el('span', { class: 'badge skeleton sk-person-badge' }),
+      isAdmin && isOwner
+        ? el('span', { class: 'btn btn-sm skeleton sk-person-remove' })
+        : null,
+    );
+  }
+
+  function renderPeopleSkeleton(): void {
+    const status = el(
+      'span',
+      { class: 'sr-only', role: 'status', 'aria-live': 'polite' },
+      'Loading people…',
+    );
+    list.replaceChildren(
+      status,
+      renderPersonSkeleton(false),
+      renderPersonSkeleton(true),
+    );
   }
 
   function updateSub(): void {
