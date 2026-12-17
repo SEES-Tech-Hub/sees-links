@@ -28,7 +28,7 @@ Plain Vite + TypeScript (no framework) for the SEES link shortener admin. Covers
 
 - **Desktop:** collapsible dark rail, 18rem expanded / 5.25rem collapsed, persisted
   in `localStorage`.
-- **Mobile:** taller top bar and fixed dock with a cut-in notch for the lowered gold
+- **Mobile:** taller top bar and floating dock with a cut-in notch for the lowered gold
   **+** button.
 - The mobile avatar opens the account dropdown: email, role, mock role switch and
   **Sign out**. The desktop rail has **Sign out** under the account row. Both link to

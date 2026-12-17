@@ -610,26 +610,28 @@
 
     .dock {
       --fab-center-y: 12px;
+      --dock-inset: 12px;
+      --dock-max: 28rem;
       position: fixed;
-      inset-inline: 0;
-      bottom: 0;
+      inset-inline: max(var(--dock-inset), calc(50% - var(--dock-max) / 2));
+      bottom: calc(var(--dock-inset) + env(safe-area-inset-bottom));
       z-index: 30;
       display: grid;
       grid-template-columns: 1fr 1fr;
       align-items: center;
       min-height: var(--dock-h);
-      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      padding: 8px 12px;
       color: var(--nav-fg);
     }
 
-    /* Background layer: a circular notch cut downward, concentric with the +. */
+    /* Background layer: a floating pill with a rounded notch concentric with the +. */
     .dock::before {
       content: '';
       position: absolute;
       inset: 0;
       z-index: 0;
       background: var(--nav-bg);
-      border-radius: 20px 20px 0 0;
+      border-radius: 28px;
       -webkit-mask-image: radial-gradient(
         circle 36px at 50% var(--fab-center-y),
         transparent 97%,
