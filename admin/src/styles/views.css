@@ -507,6 +507,24 @@
     transition: opacity var(--transition);
   }
 
+  .people-list.is-grouped {
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .people-list.is-grouped .person-card {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .people-list.is-grouped .person-card + .person-card {
+    border-top: 1px solid var(--border);
+  }
+
   .people-list.is-loading {
     opacity: 0.55;
     pointer-events: none;

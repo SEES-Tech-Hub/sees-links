@@ -163,6 +163,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       updateSub();
     } catch (error) {
       if (token !== loadToken) return;
+      list.classList.remove('is-grouped');
       list.replaceChildren(
         el(
           'div',
@@ -214,6 +215,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       { class: 'sr-only', role: 'status', 'aria-live': 'polite' },
       'Loading people…',
     );
+    list.classList.add('is-grouped');
     list.replaceChildren(
       status,
       renderPersonSkeleton(false),
@@ -232,6 +234,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       if (a.role === b.role) return 0;
       return a.role === 'owner' ? -1 : 1;
     });
+    list.classList.toggle('is-grouped', sorted.length > 0);
     for (const person of sorted) {
       list.append(renderPerson(person));
     }
