@@ -293,14 +293,9 @@ function renderShell(): void {
     icon('plus'),
   );
 
-  const dockCurve = el('div', { class: 'dock-curve', 'aria-hidden': 'true' });
-  dockCurve.innerHTML =
-    '<svg viewBox="0 0 128 40" width="128" height="40" aria-hidden="true" focusable="false"><path d="M0 40 C14 40 18 38 24 31 C32 21 42 4 64 4 C86 4 96 21 104 31 C110 38 114 40 128 40 Z" fill="currentColor"/></svg>';
-
   const dock = el(
     'nav',
     { class: 'dock', 'aria-label': 'Primary' },
-    dockCurve,
     dockItem('links', 'Links', 'link'),
     newDockBtn,
     dockItem('people', 'People', 'people'),

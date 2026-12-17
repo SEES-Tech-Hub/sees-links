@@ -12,10 +12,11 @@ Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1�
   created-by column is an avatar button that reveals the email on click/tap.
 - **People** (`#people`) — owner pinned first; the owner can add/remove admins; admins get a read-only list.
 - **Chrome** — collapsible dark rail (18rem / 5.25rem, persisted in `localStorage`) on
-  desktop; taller top bar plus curved fixed dock on mobile, where the gold **+** hangs
-  over the dock. The mobile avatar opens the account dropdown (email, role and the mock
-  role switch); email and role are hidden until tapped. Inputs focus via border colour
-  only; there are no shadows anywhere — borders, spacing and colour carry depth.
+  desktop; taller top bar plus fixed dock on mobile, with a cut-in notch where the
+  gold **+** sits lowered into the bar. The mobile avatar opens the account dropdown
+  (email, role and the mock role switch); email and role are hidden until tapped.
+  Inputs focus via border colour only; there are no shadows anywhere — borders,
+  spacing and colour carry depth.
 - **Loading** — the boot screen uses the SEES animated ball mark: four staggered trace
   groups orbit a pulsing centre ball (same animation as the Games Hub loader), with a
   static mark under `prefers-reduced-motion`. Links and People load with a shimmer
