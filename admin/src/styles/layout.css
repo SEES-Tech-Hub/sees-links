@@ -78,6 +78,7 @@
   }
 
   .nav-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -104,6 +105,17 @@
     background: var(--nav-active-bg);
     border-color: var(--nav-border);
     color: var(--nav-active-fg);
+  }
+
+  .nav-item[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 3px;
+    height: 20px;
+    background: #ffffff;
+    transform: translateY(-50%);
   }
 
   .nav-icon {
