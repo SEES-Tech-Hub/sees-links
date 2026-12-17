@@ -70,6 +70,9 @@ export function mountLinks(container: HTMLElement): LinksController {
   let debounceTimer: number | undefined;
   let flashSlug: string | null = null;
   let openMenu: PopoverHandle | null = null;
+  // Card stats start collapsed; remember which slugs the user opened so a
+  // list refresh or search keeps them open.
+  const expandedMeta = new Set<string>();
 
   // --- Header -------------------------------------------------------------
   const sub = el('p', { class: 'view-sub' }, 'Loading links…');
@@ -497,35 +500,18 @@ export function mountLinks(container: HTMLElement): LinksController {
           skeletonLine('sk-line-slug', 'sk-slug'),
           skeletonLine('sk-line-url', 'sk-url'),
         ),
-        el('span', { class: 'skeleton sk-badge' }),
+        el(
+          'div',
+          { class: 'link-top-end' },
+          el('span', { class: 'skeleton sk-badge' }),
+          el('span', { class: 'skeleton sk-toggle' }),
+        ),
       ),
       el(
         'div',
         { class: 'link-target' },
         skeletonLine('sk-line-label sk-target-label', 'sk-label'),
         skeletonLine('sk-line-target sk-target-value', 'sk-target'),
-      ),
-      el(
-        'div',
-        { class: 'link-meta' },
-        el(
-          'div',
-          { class: 'meta-item' },
-          skeletonLine('sk-line-label', 'sk-meta-label'),
-          skeletonLine('sk-line-strong', 'sk-strong'),
-        ),
-        el(
-          'div',
-          { class: 'meta-item' },
-          skeletonLine('sk-line-label', 'sk-meta-label'),
-          skeletonLine('sk-line-value', 'sk-value'),
-        ),
-        el(
-          'div',
-          { class: 'meta-item meta-item-wide meta-creator' },
-          skeletonLine('sk-line-label', 'sk-meta-label'),
-          skeletonLine('sk-line-creator', 'sk-avatar'),
-        ),
       ),
       el(
         'div',
@@ -685,9 +671,11 @@ export function mountLinks(container: HTMLElement): LinksController {
       ? `${timeAgo(link.last_click)} · ${formatDate(link.last_click)}`
       : 'Never clicked';
 
+    const metaId = `link-meta-${link.slug}`;
+    const isExpanded = expandedMeta.has(link.slug);
     const meta = el(
       'dl',
-      { class: 'link-meta' },
+      { class: 'link-meta', id: metaId, hidden: !isExpanded },
       el(
         'div',
         { class: 'meta-item' },
@@ -708,6 +696,24 @@ export function mountLinks(container: HTMLElement): LinksController {
       ),
     );
 
+    const toggle = button('Link stats', {
+      variant: 'ghost',
+      size: 'sm',
+      icon: 'chevron-down',
+      iconOnly: true,
+      title: `Click stats and creator for ${link.slug}`,
+      className: 'link-toggle',
+      onClick: () => {
+        const expand = meta.hidden;
+        meta.hidden = !expand;
+        toggle.setAttribute('aria-expanded', String(expand));
+        if (expand) expandedMeta.add(link.slug);
+        else expandedMeta.delete(link.slug);
+      },
+    });
+    toggle.setAttribute('aria-expanded', String(isExpanded));
+    toggle.setAttribute('aria-controls', metaId);
+
     card.append(
       el(
         'div',
@@ -722,7 +728,7 @@ export function mountLinks(container: HTMLElement): LinksController {
             shortUrl(link.slug),
           ),
         ),
-        badgeNode(link),
+        el('div', { class: 'link-top-end' }, badgeNode(link), toggle),
       ),
       el(
         'div',

@@ -294,6 +294,69 @@
     min-width: 0;
   }
 
+  .link-top-end {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  /* Header chevron toggles the card's stats row. The 44px hit box hangs into
+     the card padding, but the visible hover surface is a small square lined up
+     with the content's top and right edges. */
+  .link-card .link-toggle {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: -8px -8px -8px 0;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted-foreground);
+  }
+
+  .link-toggle::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 8px;
+    background: transparent;
+    transition: background var(--transition);
+  }
+
+  .link-card .link-toggle:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--foreground);
+  }
+
+  .link-toggle:hover::before {
+    background: var(--muted);
+  }
+
+  .link-toggle .icon {
+    position: relative;
+    z-index: 1;
+    transition: transform var(--transition);
+  }
+
+  .link-card .link-toggle:focus-visible {
+    outline: none;
+  }
+
+  .link-toggle:focus-visible::before {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .link-toggle[aria-expanded='true'] {
+    color: var(--foreground);
+  }
+
+  .link-toggle[aria-expanded='true'] .icon {
+    transform: rotate(180deg);
+  }
+
   .link-slug {
     overflow: hidden;
     font-size: 1.125rem;
@@ -653,18 +716,6 @@
     height: 0.9375rem;
   }
 
-  .sk-line-value {
-    height: 1.3125rem;
-  }
-
-  .sk-line-strong {
-    height: 1.5rem;
-  }
-
-  .sk-line-creator {
-    height: 2.5rem;
-  }
-
   .link-skeleton,
   .person-skeleton {
     pointer-events: none;
@@ -699,6 +750,14 @@
     height: 1.53125rem;
   }
 
+  .sk-toggle {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    border-radius: 10px;
+  }
+
   .link-skeleton .sk-target-label {
     flex: none;
   }
@@ -720,38 +779,6 @@
   .sk-target {
     width: 76%;
     height: 0.625rem;
-  }
-
-  .sk-meta-label {
-    height: 0.5rem;
-  }
-
-  .link-meta .meta-item:nth-child(1) .sk-meta-label {
-    width: 2.4rem;
-  }
-
-  .link-meta .meta-item:nth-child(2) .sk-meta-label {
-    width: 3.9rem;
-  }
-
-  .link-meta .meta-item:nth-child(3) .sk-meta-label {
-    width: 4.125rem;
-  }
-
-  .sk-strong {
-    width: 1.25rem;
-    height: 0.75rem;
-  }
-
-  .sk-value {
-    width: 5rem;
-    height: 0.625rem;
-  }
-
-  .sk-avatar {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
   }
 
   .sk-button {

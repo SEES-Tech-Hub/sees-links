@@ -8,7 +8,8 @@ Plain Vite + TypeScript (no framework) for the SEES link shortener admin. Covers
 ### Links (`#links`)
 
 - Newest first, with search by slug or target.
-- Table at **≥1230px**; cards below that.
+- Table at **≥1230px**; cards below that. Card click stats and creator start
+  collapsed behind the header chevron; open cards stay open across list refreshes.
 - Row actions: **Copy**, **QR PNG**, edit destination, and disable/enable.
 - On **≤900px**, the action menu opens as a bottom sheet.
 - Create and edit use a centred modal on desktop and a bottom sheet on mobile.
