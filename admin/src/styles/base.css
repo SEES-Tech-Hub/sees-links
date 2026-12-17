@@ -93,6 +93,13 @@
     outline-offset: 2px;
   }
 
+  /* Inputs show focus through border colour only. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+
   ::selection {
     background: var(--mint);
     color: var(--green-900);

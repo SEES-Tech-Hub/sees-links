@@ -1,9 +1,22 @@
 import QRCode from 'qrcode';
 import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
-import { fullUrl, pluralize, shortUrl, timeAgo } from '../format';
+import { formatDate, fullUrl, pluralize, shortUrl, timeAgo } from '../format';
+import type { IconName } from '../icons';
 import type { Link } from '../types';
-import { button, confirmAction, el, icon, setButtonBusy, toast } from '../ui';
+import {
+  button,
+  closePopover,
+  confirmAction,
+  creatorBadge,
+  el,
+  icon,
+  openPopover,
+  positionFloating,
+  setButtonBusy,
+  toast,
+  type PopoverHandle,
+} from '../ui';
 
 export interface LinksController {
   openCreate(): void;
@@ -12,10 +25,13 @@ export interface LinksController {
 const FALLBACK_MESSAGES: Record<string, string> = {
   invalid_slug: 'Custom slugs use lowercase letters, numbers and dashes (1–64 characters).',
   reserved_slug: 'That slug is reserved. Try another one.',
-  invalid_target: "The destination must start with http:// or https:// and can't point back to go.seesunilag.com.",
+  invalid_target:
+    "The destination must start with http:// or https:// and can't point back to go.seesunilag.com.",
   slug_taken: 'That slug is taken. Try another one.',
   not_found: "That link doesn't exist anymore. Refresh the list.",
 };
+
+const TABLE_QUERY = '(min-width: 1230px)';
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -24,12 +40,30 @@ function friendlyError(error: unknown): string {
   return errorMessage(error);
 }
 
+function targetNode(target: string, className: string): HTMLElement {
+  if (/^https?:\/\//i.test(target)) {
+    return el(
+      'a',
+      {
+        class: className,
+        href: target,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        title: target,
+      },
+      target,
+    );
+  }
+  return el('span', { class: className, title: target }, target);
+}
+
 export function mountLinks(container: HTMLElement): LinksController {
   let links: Link[] = [];
   let query = '';
   let loadToken = 0;
   let debounceTimer: number | undefined;
   let flashSlug: string | null = null;
+  let openMenu: PopoverHandle | null = null;
 
   // --- Header -------------------------------------------------------------
   const sub = el('p', { class: 'view-sub' }, 'Loading links…');
@@ -47,16 +81,15 @@ export function mountLinks(container: HTMLElement): LinksController {
 
   // --- List ---------------------------------------------------------------
   const list = el('div', { class: 'link-list' });
-  const loadingMsg = el('p', { class: 'state-msg' }, 'Loading links…');
-  list.append(loadingMsg);
+  list.append(el('p', { class: 'state-msg' }, 'Loading links…'));
 
-  // --- Create form --------------------------------------------------------
+  // --- Create dialog (modal on desktop, bottom sheet on mobile) -----------
   const slugInput = el('input', {
     id: 'new-slug',
     class: 'input',
     type: 'text',
     inputmode: 'url',
-    placeholder: 'leave blank for a random one',
+    placeholder: 'leave blank',
     autocomplete: 'off',
     maxlength: '64',
     spellcheck: 'false',
@@ -84,11 +117,16 @@ export function mountLinks(container: HTMLElement): LinksController {
 
   const createForm = el(
     'form',
-    { class: 'card create-card', hidden: true, novalidate: true, 'aria-labelledby': 'create-title' },
+    {
+      class: 'dialog-card create-form',
+      novalidate: true,
+      'aria-labelledby': 'create-title',
+    },
+    el('div', { class: 'sheet-handle', 'aria-hidden': 'true' }),
     el(
       'div',
       { class: 'create-head' },
-      el('h2', { class: 'card-title', id: 'create-title' }, 'New link'),
+      el('h2', { class: 'dialog-title', id: 'create-title' }, 'New link'),
       button('Close', {
         variant: 'ghost',
         size: 'sm',
@@ -132,8 +170,16 @@ export function mountLinks(container: HTMLElement): LinksController {
     ),
     preview,
     createError,
-    el('div', { class: 'form-actions' }, createSubmit, createCancel),
+    el('div', { class: 'form-actions' }, createCancel, createSubmit),
   );
+
+  const createDialog = el(
+    'dialog',
+    { class: 'dialog sheet-dialog dialog-create', 'aria-labelledby': 'create-title' },
+    createForm,
+  );
+
+  let createBusy = false;
 
   function updatePreview(): void {
     const value = slugInput.value.trim().toLowerCase();
@@ -156,21 +202,13 @@ export function mountLinks(container: HTMLElement): LinksController {
   }
 
   function openCreate(): void {
-    createCardOpen();
-    createForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    resetCreate();
+    if (!createDialog.open) createDialog.showModal();
     targetInput.focus({ preventScroll: true });
   }
 
-  function createCardOpen(): void {
-    createForm.hidden = false;
-    createForm.classList.remove('is-entering');
-    void createForm.offsetWidth; // restart the entrance transition
-    createForm.classList.add('is-entering');
-  }
-
   function closeCreate(): void {
-    createForm.hidden = true;
-    resetCreate();
+    if (createDialog.open) createDialog.close();
   }
 
   function showCreateError(message: string): void {
@@ -182,6 +220,11 @@ export function mountLinks(container: HTMLElement): LinksController {
     createError.hidden = true;
     createError.textContent = '';
   }
+
+  createDialog.addEventListener('close', () => resetCreate());
+  createDialog.addEventListener('click', (event) => {
+    if (event.target === createDialog && !createBusy) closeCreate();
+  });
 
   // --- Header + wiring ----------------------------------------------------
   const newBtn = button('New link', {
@@ -197,9 +240,9 @@ export function mountLinks(container: HTMLElement): LinksController {
     newBtn,
   );
 
-  container.append(head, el('div', { class: 'toolbar' }, searchBox), createForm, list);
+  container.append(head, el('div', { class: 'toolbar' }, searchBox), createDialog, list);
 
-  // --- Events -------------------------------------------------------------
+  // --- Create events ------------------------------------------------------
   slugInput.addEventListener('input', () => {
     // Custom slugs are saved lowercase (PRD A2b): show that as they type.
     const lowered = slugInput.value.toLowerCase();
@@ -215,6 +258,7 @@ export function mountLinks(container: HTMLElement): LinksController {
 
   createForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (createBusy) return;
     hideCreateError();
     slugInput.removeAttribute('aria-invalid');
     targetInput.removeAttribute('aria-invalid');
@@ -227,6 +271,7 @@ export function mountLinks(container: HTMLElement): LinksController {
       return;
     }
 
+    createBusy = true;
     setButtonBusy(createSubmit, true, 'Creating…');
     createCancel.disabled = true;
     try {
@@ -237,8 +282,8 @@ export function mountLinks(container: HTMLElement): LinksController {
       toast(`Created ${shortUrl(created.slug)}`);
       query = '';
       searchInput.value = '';
-      closeCreate();
       flashSlug = created.slug;
+      closeCreate();
       await load();
       const node = list.querySelector(`[data-slug="${CSS.escape(created.slug)}"]`);
       node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -258,6 +303,7 @@ export function mountLinks(container: HTMLElement): LinksController {
         }
       }
     } finally {
+      createBusy = false;
       setButtonBusy(createSubmit, false, 'Create link');
       createCancel.disabled = false;
     }
@@ -313,10 +359,50 @@ export function mountLinks(container: HTMLElement): LinksController {
     updateSub();
   }
 
+  function closeOpenMenu(): void {
+    if (openMenu) openMenu.close();
+    openMenu = null;
+  }
+
+  function badgeNode(link: Link): HTMLElement {
+    return el(
+      'span',
+      { class: `badge ${link.disabled ? 'badge-off' : 'badge-on'}` },
+      link.disabled ? 'Disabled' : 'Enabled',
+    );
+  }
+
+  function copyButton(link: Link): HTMLButtonElement {
+    return button('Copy', {
+      size: 'sm',
+      icon: 'copy',
+      title: `Copy ${shortUrl(link.slug)}`,
+      onClick: () => void copyLink(link),
+    });
+  }
+
+  function menuButton(link: Link): HTMLButtonElement {
+    const btn = button('More actions', {
+      variant: 'ghost',
+      size: 'sm',
+      icon: 'more',
+      iconOnly: true,
+      title: `More actions for ${shortUrl(link.slug)}`,
+      className: 'menu-trigger',
+    });
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', () => toggleMenu(btn, link));
+    return btn;
+  }
+
   function renderList(): void {
     const flash = flashSlug;
     flashSlug = null;
+    closePopover();
+    openMenu = null;
     list.replaceChildren();
+    list.classList.remove('is-cards', 'is-table');
 
     if (links.length === 0) {
       const q = query.trim();
@@ -360,12 +446,152 @@ export function mountLinks(container: HTMLElement): LinksController {
       return;
     }
 
-    for (const link of links) {
-      list.append(renderLinkCard(link, link.slug === flash));
+    if (desktopQuery.matches) {
+      list.classList.add('is-table');
+      list.append(renderTable(flash));
+    } else {
+      list.classList.add('is-cards');
+      for (const link of links) {
+        list.append(renderLinkCard(link, link.slug === flash));
+      }
     }
   }
 
+  function renderTable(flash: string | null): HTMLElement {
+    const table = el(
+      'table',
+      { class: 'links-table' },
+      el(
+        'thead',
+        {},
+        el(
+          'tr',
+          {},
+          el('th', { class: 'col-link', scope: 'col' }, 'Link'),
+          el('th', { class: 'col-target', scope: 'col' }, 'Destination'),
+          el('th', { class: 'col-clicks', scope: 'col' }, 'Clicks'),
+          el('th', { class: 'col-last', scope: 'col' }, 'Last click'),
+          el('th', { class: 'col-creator', scope: 'col' }, 'Created by'),
+          el('th', { class: 'col-status', scope: 'col' }, 'Status'),
+          el(
+            'th',
+            { class: 'col-actions', scope: 'col' },
+            el('span', { class: 'sr-only' }, 'Actions'),
+          ),
+        ),
+      ),
+      el(
+        'tbody',
+        {},
+        ...links.map((link) => renderTableRow(link, link.slug === flash)),
+      ),
+    );
+    return el('div', { class: 'table-wrap' }, table);
+  }
+
+  function renderTableRow(link: Link, isNew: boolean): HTMLTableRowElement {
+    const row = el('tr', {
+      class: `link-row${isNew ? ' is-new' : ''}${link.disabled ? ' is-disabled' : ''}`,
+      'data-slug': link.slug,
+      'aria-label': `Link ${link.slug}`,
+    });
+    const lastTitle = link.last_click
+      ? `${timeAgo(link.last_click)} · ${formatDate(link.last_click)}`
+      : 'Never clicked';
+    row.append(
+      el(
+        'td',
+        { class: 'col-link' },
+        el('span', { class: 'cell-slug mono', title: link.slug }, link.slug),
+        el(
+          'span',
+          { class: 'cell-short mono', title: shortUrl(link.slug) },
+          shortUrl(link.slug),
+        ),
+      ),
+      el('td', { class: 'col-target' }, targetNode(link.target, 'cell-target mono')),
+      el('td', { class: 'col-clicks' }, el('span', { class: 'clicks-num' }, String(link.clicks))),
+      el(
+        'td',
+        { class: 'col-last' },
+        el('span', { class: 'last-click', title: lastTitle }, timeAgo(link.last_click)),
+      ),
+      el('td', { class: 'col-creator' }, creatorBadge(link.created_by)),
+      el('td', { class: 'col-status' }, badgeNode(link)),
+      el(
+        'td',
+        { class: 'col-actions' },
+        el('div', { class: 'row-actions' }, copyButton(link), menuButton(link)),
+      ),
+    );
+    return row;
+  }
+
+  function renderLinkCard(link: Link, isNew: boolean): HTMLElement {
+    const card = el('article', {
+      class: `card link-card${isNew ? ' is-new' : ''}${link.disabled ? ' is-disabled' : ''}`,
+      'data-slug': link.slug,
+      'aria-label': `Link ${link.slug}`,
+    });
+
+    const lastTitle = link.last_click
+      ? `${timeAgo(link.last_click)} · ${formatDate(link.last_click)}`
+      : 'Never clicked';
+
+    const meta = el(
+      'dl',
+      { class: 'link-meta' },
+      el(
+        'div',
+        { class: 'meta-item' },
+        el('dt', {}, 'Clicks'),
+        el('dd', { class: 'meta-strong' }, String(link.clicks)),
+      ),
+      el(
+        'div',
+        { class: 'meta-item' },
+        el('dt', {}, 'Last click'),
+        el('dd', { title: lastTitle }, timeAgo(link.last_click)),
+      ),
+      el(
+        'div',
+        { class: 'meta-item meta-item-wide meta-creator' },
+        el('dt', {}, 'Created by'),
+        el('dd', {}, creatorBadge(link.created_by)),
+      ),
+    );
+
+    card.append(
+      el(
+        'div',
+        { class: 'link-top' },
+        el(
+          'div',
+          { class: 'link-id' },
+          el('h2', { class: 'link-slug mono', title: link.slug }, link.slug),
+          el(
+            'p',
+            { class: 'link-url mono', title: shortUrl(link.slug) },
+            shortUrl(link.slug),
+          ),
+        ),
+        badgeNode(link),
+      ),
+      el(
+        'div',
+        { class: 'link-target' },
+        el('span', { class: 'target-label' }, 'Goes to'),
+        targetNode(link.target, 'target-url mono'),
+      ),
+      meta,
+      el('div', { class: 'link-actions' }, copyButton(link), menuButton(link)),
+    );
+    return card;
+  }
+
   function renderListError(message: string): void {
+    closeOpenMenu();
+    list.classList.remove('is-cards', 'is-table');
     list.replaceChildren(
       el(
         'div',
@@ -377,91 +603,73 @@ export function mountLinks(container: HTMLElement): LinksController {
     );
   }
 
-  function renderLinkCard(link: Link, isNew: boolean): HTMLElement {
-    const card = el('article', {
-      class: `card link-card${isNew ? ' is-new' : ''}${link.disabled ? ' is-disabled' : ''}`,
-      'data-slug': link.slug,
-      'aria-label': `Link ${link.slug}`,
-    });
+  // --- Context menu (desktop anchored menu, mobile bottom sheet) ----------
+  function toggleMenu(anchor: HTMLElement, link: Link): void {
+    if (openMenu) {
+      openMenu.close();
+      return;
+    }
+    let handle: PopoverHandle | null = null;
 
-    const badge = el('span', { class: 'badge ' + (link.disabled ? 'badge-off' : 'badge-on') }, link.disabled ? 'Disabled' : 'Enabled');
-
-    const targetNode = /^https?:\/\//i.test(link.target)
-      ? el(
-          'a',
-          {
-            class: 'target-url mono',
-            href: link.target,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            title: link.target,
+    const item = (
+      label: string,
+      iconName: IconName,
+      action: () => void,
+      opts: { danger?: boolean } = {},
+    ): HTMLButtonElement =>
+      el(
+        'button',
+        {
+          type: 'button',
+          class: `menu-item${opts.danger ? ' menu-item-danger' : ''}`,
+          role: 'menuitem',
+          onclick: () => {
+            handle?.close();
+            action();
           },
-          link.target,
-        )
-      : el('span', { class: 'target-url mono', title: link.target }, link.target);
+        },
+        icon(iconName),
+        el('span', {}, label),
+      );
 
-    const targetRow = el(
+    const panel = el(
       'div',
-      { class: 'link-target' },
-      el('span', { class: 'target-label' }, 'Goes to'),
-      targetNode,
-    );
-
-    const meta = el(
-      'dl',
-      { class: 'link-meta' },
+      {
+        class: 'popover menu',
+        role: 'menu',
+        'aria-label': `Actions for ${shortUrl(link.slug)}`,
+      },
       el(
         'div',
-        { class: 'meta-item' },
-        el('dt', {}, 'Clicks'),
-        el('dd', { class: 'meta-strong' }, String(link.clicks)),
-      ),
-      el('div', { class: 'meta-item' }, el('dt', {}, 'Last click'), el('dd', {}, timeAgo(link.last_click))),
-      el(
-        'div',
-        { class: 'meta-item meta-item-wide' },
-        el('dt', {}, 'Created by'),
-        el('dd', { title: link.created_by }, link.created_by),
-      ),
-    );
-
-    const actions = el(
-      'div',
-      { class: 'link-actions' },
-      button('Copy', { size: 'sm', icon: 'copy', onClick: () => void copyLink(link) }),
-      button('QR', { size: 'sm', icon: 'qr', onClick: () => void openQr(link) }),
-      button('Edit', { size: 'sm', icon: 'edit', onClick: () => startEdit(targetRow, link) }),
-      link.disabled
-        ? button('Enable', {
-            size: 'sm',
-            icon: 'refresh',
-            onClick: () => void setDisabled(link, false),
-          })
-        : button('Disable', {
-            size: 'sm',
-            icon: 'ban',
-            className: 'link-disable',
-            onClick: () => void setDisabled(link, true),
-          }),
-    );
-
-    card.append(
-      el(
-        'div',
-        { class: 'link-top' },
+        { class: 'menu-head' },
+        el('span', { class: 'menu-head-title' }, 'Link actions'),
         el(
-          'div',
-          { class: 'link-id' },
-          el('h2', { class: 'link-slug mono' }, link.slug),
-          el('p', { class: 'link-url mono' }, shortUrl(link.slug)),
+          'span',
+          { class: 'menu-head-url mono', title: shortUrl(link.slug) },
+          shortUrl(link.slug),
         ),
-        badge,
       ),
-      targetRow,
-      meta,
-      actions,
+      item('Copy short link', 'copy', () => void copyLink(link)),
+      item('QR code', 'qr', () => void openQr(link)),
+      item('Edit destination', 'edit', () => openEdit(link)),
+      el('div', { class: 'menu-sep', role: 'separator' }),
+      link.disabled
+        ? item('Enable link', 'refresh', () => void setDisabled(link, false))
+        : item('Disable link', 'ban', () => void setDisabled(link, true), { danger: true }),
     );
-    return card;
+
+    handle = openPopover({
+      trigger: anchor,
+      panel,
+      scrim: true,
+      focus: 'first',
+      place: (p, t) => positionFloating(p, t, { align: 'right', gap: 6, mobileSheet: true }),
+      onClose: () => {
+        if (openMenu === handle) openMenu = null;
+        handle = null;
+      },
+    });
+    openMenu = handle;
   }
 
   // --- Actions ------------------------------------------------------------
@@ -514,30 +722,82 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
   }
 
-  function startEdit(targetRow: HTMLElement, link: Link): void {
+  // --- Edit dialog --------------------------------------------------------
+  let editDialog: HTMLDialogElement | null = null;
+
+  function openEdit(link: Link): void {
+    editDialog?.remove();
     const input = el('input', {
-      type: 'url',
+      id: 'edit-target',
       class: 'input',
-      value: link.target,
+      type: 'url',
       inputmode: 'url',
+      value: link.target,
+      placeholder: 'https://…',
       autocomplete: 'off',
       spellcheck: 'false',
-      'aria-label': `New destination for ${link.slug}`,
     });
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
-    const save = button('Save', { variant: 'primary', size: 'sm', type: 'submit' });
-    const cancel = button('Cancel', { variant: 'ghost', size: 'sm' });
-    const form = el(
-      'form',
-      { class: 'edit-form', novalidate: true },
-      el('div', { class: 'edit-row' }, input, save, cancel),
-      error,
+    const save = button('Save changes', { variant: 'primary', type: 'submit' });
+    const cancel = button('Cancel', { variant: 'ghost' });
+    let busy = false;
+
+    const dialog: HTMLDialogElement = el(
+      'dialog',
+      { class: 'dialog sheet-dialog', 'aria-labelledby': 'edit-title' },
+      el(
+        'form',
+        { class: 'dialog-card edit-form', novalidate: true },
+        el('div', { class: 'sheet-handle', 'aria-hidden': 'true' }),
+        el(
+          'div',
+          { class: 'dialog-head' },
+          el(
+            'div',
+            { class: 'dialog-heading' },
+            el('h2', { class: 'dialog-title', id: 'edit-title' }, 'Edit destination'),
+            el(
+              'p',
+              { class: 'dialog-text mono edit-slug', title: shortUrl(link.slug) },
+              shortUrl(link.slug),
+            ),
+          ),
+          button('Close', {
+            variant: 'ghost',
+            size: 'sm',
+            icon: 'x',
+            iconOnly: true,
+            title: 'Close',
+            onClick: () => dialog.close(),
+          }),
+        ),
+        el(
+          'div',
+          { class: 'field' },
+          el('label', { for: 'edit-target' }, 'Destination URL'),
+          input,
+          el('p', { class: 'field-help' }, 'Start with http:// or https://.'),
+        ),
+        error,
+        el('div', { class: 'form-actions' }, cancel, save),
+      ),
     );
 
-    cancel.addEventListener('click', () => renderList());
+    const form = dialog.querySelector('form')!;
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog && !busy) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (editDialog === dialog) editDialog = null;
+      dialog.remove();
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (busy) return;
       error.hidden = true;
+      input.removeAttribute('aria-invalid');
       const value = input.value.trim();
       if (value === '') {
         error.textContent = 'Enter a destination URL.';
@@ -546,20 +806,22 @@ export function mountLinks(container: HTMLElement): LinksController {
         input.focus();
         return;
       }
+      busy = true;
       save.disabled = true;
       cancel.disabled = true;
       input.disabled = true;
-      const label = save.querySelector('.btn-label');
-      if (label) label.textContent = 'Saving…';
+      setButtonBusy(save, true, 'Saving…');
       try {
         const updated = await api.updateLink(link.slug, { target: value });
         replaceLink(updated);
         toast('Destination updated');
+        dialog.close();
       } catch (err) {
+        busy = false;
         save.disabled = false;
         cancel.disabled = false;
         input.disabled = false;
-        if (label) label.textContent = 'Save';
+        setButtonBusy(save, false, 'Save changes');
         error.textContent = friendlyError(err);
         error.hidden = false;
         input.setAttribute('aria-invalid', 'true');
@@ -567,11 +829,14 @@ export function mountLinks(container: HTMLElement): LinksController {
       }
     });
 
-    targetRow.replaceWith(form);
+    editDialog = dialog;
+    document.body.append(dialog);
+    dialog.showModal();
     input.focus();
     input.select();
   }
 
+  // --- QR dialog ----------------------------------------------------------
   async function openQr(link: Link): Promise<void> {
     const qrImage = el('img', {
       class: 'qr-image',
@@ -579,7 +844,11 @@ export function mountLinks(container: HTMLElement): LinksController {
       width: '260',
       height: '260',
     });
-    const qrWrap = el('div', { class: 'qr-wrap' }, el('p', { class: 'state-msg' }, 'Generating QR code…'));
+    const qrWrap = el(
+      'div',
+      { class: 'qr-wrap' },
+      el('p', { class: 'state-msg' }, 'Generating QR code…'),
+    );
     const download = el(
       'a',
       { class: 'btn btn-primary is-disabled', 'aria-disabled': 'true' },
@@ -643,6 +912,18 @@ export function mountLinks(container: HTMLElement): LinksController {
       );
     }
   }
+
+  // --- Responsive table / cards switch ------------------------------------
+  const desktopQuery = window.matchMedia(TABLE_QUERY);
+  const onDesktopChange = (): void => {
+    if (!list.isConnected) {
+      desktopQuery.removeEventListener('change', onDesktopChange);
+      return;
+    }
+    closeOpenMenu();
+    if (links.length > 0) renderList();
+  };
+  desktopQuery.addEventListener('change', onDesktopChange);
 
   updatePreview();
   void load();

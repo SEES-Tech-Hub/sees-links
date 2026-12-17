@@ -61,19 +61,19 @@
   --space-8: 3rem;
 
   /* Layout */
-  --rail-w: 16.5rem;
+  --rail-w: 20rem;
   --rail-w-collapsed: 5.25rem;
-  --dock-h: 4rem;
+  --dock-h: 4.5rem;
 
   /* Type */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgb(1 18 15 / 0.04), 0 10px 30px -18px rgb(1 18 15 / 0.18);
-  --shadow-rail: 0 24px 60px -28px rgb(1 18 15 / 0.55);
-  --shadow-dialog: 0 24px 64px -24px rgb(1 18 15 / 0.45);
-  --shadow-dock: 0 -12px 32px -18px rgb(1 18 15 / 0.35);
+  /* No elevation: surfaces rely on borders, spacing and colour. */
 
   --transition: 160ms ease;
 }

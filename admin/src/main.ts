@@ -3,7 +3,16 @@ import { ApiError, errorMessage } from './errors';
 import type { IconName } from './icons';
 import { setMockRole } from './mock';
 import type { Me, Role } from './types';
-import { avatar, button, el, icon } from './ui';
+import {
+  avatar,
+  button,
+  closePopover,
+  el,
+  icon,
+  openPopover,
+  positionFloating,
+  type PopoverHandle,
+} from './ui';
 import { mountLinks, type LinksController } from './views/links';
 import { mountPeople } from './views/people';
 
@@ -176,6 +185,71 @@ function renderShell(): void {
   );
 
   // --- Top bar (mobile) ---------------------------------------------------
+  const accountBtn = el(
+    'button',
+    {
+      class: 'account-trigger',
+      type: 'button',
+      title: 'Account',
+      'aria-label': `Account: ${currentMe.email}`,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': 'false',
+    },
+    avatar(currentMe.email),
+  );
+
+  let accountHandle: PopoverHandle | null = null;
+  accountBtn.addEventListener('click', () => {
+    if (accountHandle) {
+      accountHandle.close();
+      return;
+    }
+    const nextRole: Role = currentMe.role === 'owner' ? 'admin' : 'owner';
+    const panel = el(
+      'div',
+      { class: 'popover account-panel', role: 'dialog', 'aria-label': 'Account' },
+      el(
+        'div',
+        { class: 'account-head' },
+        avatar(currentMe.email),
+        el(
+          'div',
+          { class: 'account-id' },
+          el('span', { class: 'account-email' }, currentMe.email),
+          el(
+            'span',
+            { class: `badge ${currentMe.role === 'owner' ? 'badge-owner' : 'badge-admin'}` },
+            roleLabel(currentMe.role),
+          ),
+        ),
+      ),
+      usingMock
+        ? el(
+            'button',
+            {
+              class: 'account-switch',
+              type: 'button',
+              onClick: () => {
+                accountHandle?.close();
+                void switchMockRole();
+              },
+            },
+            icon('refresh'),
+            el('span', {}, `Mock data · view as ${nextRole}`),
+          )
+        : null,
+    );
+    accountHandle = openPopover({
+      trigger: accountBtn,
+      panel,
+      focus: 'first',
+      place: (p, t) => positionFloating(p, t, { align: 'right', gap: 16 }),
+      onClose: () => {
+        accountHandle = null;
+      },
+    });
+  });
+
   const topbar = el(
     'header',
     { class: 'topbar' },
@@ -186,22 +260,12 @@ function renderShell(): void {
         class: 'brand-logo',
         src: './sees-logo-green.png',
         alt: '',
-        width: '36',
-        height: '36',
+        width: '40',
+        height: '40',
       }),
       el('span', { class: 'brand-name' }, 'SEES Links'),
     ),
-    el(
-      'div',
-      { class: 'topbar-me' },
-      el(
-        'span',
-        { class: 'topbar-me-text' },
-        el('span', { class: 'topbar-email', title: currentMe.email }, currentMe.email),
-        el('span', { class: 'topbar-role' }, roleLabel(currentMe.role)),
-      ),
-      avatar(currentMe.email),
-    ),
+    accountBtn,
   );
 
   // --- Bottom dock (mobile) ----------------------------------------------
@@ -229,9 +293,14 @@ function renderShell(): void {
     icon('plus'),
   );
 
+  const dockCurve = el('div', { class: 'dock-curve', 'aria-hidden': 'true' });
+  dockCurve.innerHTML =
+    '<svg viewBox="0 0 128 40" width="128" height="40" aria-hidden="true" focusable="false"><path d="M0 40 C14 40 18 38 24 31 C32 21 42 4 64 4 C86 4 96 21 104 31 C110 38 114 40 128 40 Z" fill="currentColor"/></svg>';
+
   const dock = el(
     'nav',
     { class: 'dock', 'aria-label': 'Primary' },
+    dockCurve,
     dockItem('links', 'Links', 'link'),
     newDockBtn,
     dockItem('people', 'People', 'people'),
@@ -280,6 +349,7 @@ function renderShell(): void {
   }
 
   function renderRoute(): void {
+    closePopover();
     route = location.hash === '#people' ? 'people' : 'links';
     updateNavRefs();
     view.replaceChildren();
@@ -295,6 +365,7 @@ function renderShell(): void {
   }
 
   async function switchMockRole(): Promise<void> {
+    closePopover();
     const next: Role = currentMe.role === 'owner' ? 'admin' : 'owner';
     setMockRole(next);
     me = await api.me();

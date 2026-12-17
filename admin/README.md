@@ -2,9 +2,20 @@
 
 Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1–P5, plus the branded 404 page (R3).
 
-- **Links** (`#links`) — newest first, search by slug or target, create (optional custom slug with live preview), inline edit destination, disable (with confirmation) / enable, copy short link, download QR PNG.
+- **Links** (`#links`) — newest first, search by slug or target. A table from 1230px
+  (cards below), with one-tap **Copy** in the row and a **⋯ context menu** for QR PNG,
+  edit destination and disable/enable; on ≤900px the menu is a bottom sheet. Create and
+  edit open as a centred modal on desktop and a bottom sheet on mobile. Long slugs,
+  short URLs, destinations and emails truncate with the full value in `title`; the
+  created-by column is an avatar button that reveals the email on click/tap.
 - **People** (`#people`) — owner pinned first; the owner can add/remove admins; admins get a read-only list.
+- **Chrome** — collapsible dark rail (18rem / 5.25rem, persisted in `localStorage`) on
+  desktop; taller top bar plus curved fixed dock on mobile, where the gold **+** hangs
+  over the dock. The mobile avatar opens the account dropdown (email, role and the mock
+  role switch); email and role are hidden until tapped. Inputs focus via border colour
+  only; there are no shadows anywhere — borders, spacing and colour carry depth.
 - **404** — `public/404.html` at the repo root, self-contained (logo inlined).
+- **Brand assets** — `favicon.png` is the white mark on a rounded `#01221a` tile.
 
 Hash routing (`#links` / `#people`) means the Worker needs **no SPA fallback**.
 
@@ -34,8 +45,9 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 
 ### Mock test hooks
 
-- Sidebar pill **"Mock data · view as admin/owner"** toggles the signed-in role so the
-  read-only admin People screen (P5) can be previewed. Not rendered against the real API.
+- Sidebar pill **"Mock data · view as admin/owner"** (in the account dropdown on mobile)
+  toggles the signed-in role so the read-only admin People screen (P5) can be previewed.
+  Not rendered against the real API.
 - Adding any email that starts with `fail@` throws the 502 `access_sync_failed`
   response to exercise that message.
 - Seed links: `dinner` (enabled), `y3-group` (enabled), `kQzWbe` (random-looking,
@@ -52,7 +64,8 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
   mixed-case random slugs via `crypto.getRandomValues`, targets must be `http(s)://`
   and cannot point back at `go.seesunilag.com`.
 - `admin/public/` holds copies of the logo: `sees-logo-white.png` (for dark surfaces),
-  `sees-logo-green.png` (recolored `#013f31` for light surfaces), and `favicon.png`.
+  `sees-logo-green.png` (recolored `#013f31` for light surfaces), and `favicon.png`
+  (white mark on a rounded `#01221a` tile so it stays visible in light browser tabs).
 - Tokens (`src/styles/tokens.css`) come from the SEES Tech Hub CSS: green `#013f31`
   primary, `#01221a` nav/dock, mint `#8ff0d6` active/enabled, gold `#ffb703` fill-only
   accent, warm `#faf9f6` background. No external fonts or CSS frameworks.
