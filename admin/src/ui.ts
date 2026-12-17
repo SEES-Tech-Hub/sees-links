@@ -101,6 +101,49 @@ export function avatar(email: string, extraClass = ''): HTMLElement {
   );
 }
 
+let seesMarkSeq = 0;
+
+/** Animated SEES ball mark, shared by the boot screen and loading states. */
+export function seesMark(): SVGSVGElement {
+  const maskId = `sees-mark-mask-${++seesMarkSeq}`;
+  const traces: ReadonlyArray<readonly [string, number, number]> = [
+    ['M50 33 V14', 50, 10],
+    ['M43 35 V26 L35 18', 32.5, 15.5],
+    ['M57 35 V26 L65 18', 67.5, 15.5],
+  ];
+  const traceMarkup = traces
+    .map(
+      ([d, cx, cy]) =>
+        `<g><path d="${d}" pathLength="1" class="sees-trace"></path><circle cx="${cx}" cy="${cy}" r="3.2"></circle></g>`,
+    )
+    .join('');
+  const rotated = [0, 90, 180, 270]
+    .map((angle) => `<g transform="rotate(${angle} 50 50)">${traceMarkup}</g>`)
+    .join('');
+  const template = document.createElement('template');
+  template.innerHTML = `<svg class="sees-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+    <defs>
+      <mask id="${maskId}">
+        <rect width="100" height="100" fill="white"></rect>
+        <circle cx="50" cy="50" r="10" stroke="black" stroke-width="3"></circle>
+      </mask>
+    </defs>
+    <g class="sees-traces-animate" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${rotated}</g>
+    <circle cx="50" cy="50" r="18" fill="currentColor" mask="url(#${maskId})"></circle>
+    <circle cx="50" cy="50" r="5.5" fill="currentColor" class="sees-ball"></circle>
+  </svg>`;
+  return template.content.firstElementChild as SVGSVGElement;
+}
+
+export function seesLoader(label: string): HTMLDivElement {
+  return el(
+    'div',
+    { class: 'sees-loader', role: 'status', 'aria-live': 'polite' },
+    seesMark(),
+    el('span', { class: 'sees-loader-label' }, label),
+  );
+}
+
 let toastHost: HTMLElement | null = null;
 
 export function toast(message: string, tone: 'default' | 'error' = 'default'): void {

@@ -13,6 +13,7 @@ import {
   icon,
   openPopover,
   positionFloating,
+  seesLoader,
   setButtonBusy,
   toast,
   type PopoverHandle,
@@ -80,8 +81,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   const searchBox = el('div', { class: 'search' }, icon('search'), searchInput);
 
   // --- List ---------------------------------------------------------------
-  const list = el('div', { class: 'link-list' });
-  list.append(el('p', { class: 'state-msg' }, 'Loading links…'));
+  const list = el('div', { class: 'link-list' }, seesLoader('Loading links…'));
 
   // --- Create dialog (modal on desktop, bottom sheet on mobile) -----------
   const slugInput = el('input', {
@@ -321,7 +321,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   async function load(): Promise<void> {
     const token = ++loadToken;
     if (links.length === 0) {
-      list.replaceChildren(el('p', { class: 'state-msg' }, 'Loading links…'));
+      list.replaceChildren(seesLoader('Loading links…'));
     } else {
       list.classList.add('is-loading');
     }

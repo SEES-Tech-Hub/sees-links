@@ -285,6 +285,112 @@
     justify-items: center;
     gap: 16px;
     color: var(--muted-foreground);
+    animation: sees-appear 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* SEES ball mark + loading label (shared boot/data preloader) */
+  .sees-mark {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    color: var(--primary);
+  }
+
+  .sees-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 32px 4px;
+    animation: sees-appear 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .sees-loader .sees-mark {
+    width: 48px;
+    height: 48px;
+  }
+
+  .sees-loader-label {
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .sees-traces-animate .sees-trace {
+    stroke-dasharray: 1;
+    animation: sees-trace 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+
+  .sees-traces-animate > g:nth-child(2) .sees-trace {
+    animation-delay: 0.15s;
+  }
+
+  .sees-traces-animate > g:nth-child(3) .sees-trace {
+    animation-delay: 0.3s;
+  }
+
+  .sees-traces-animate > g:nth-child(4) .sees-trace {
+    animation-delay: 0.45s;
+  }
+
+  .sees-ball {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sees-ball 0.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  @keyframes sees-trace {
+    0% {
+      stroke-dashoffset: 1px;
+    }
+    45%,
+    55% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: -1px;
+    }
+  }
+
+  @keyframes sees-ball {
+    0%,
+    100% {
+      transform: scale(0.72);
+    }
+    50% {
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes sees-appear {
+    0% {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .boot,
+    .sees-loader {
+      animation: none;
+    }
+
+    .sees-traces-animate .sees-trace {
+      stroke-dasharray: none;
+      animation: none;
+    }
+
+    .sees-ball {
+      animation: none;
+      transform: none;
+    }
   }
 
   .boot-card {

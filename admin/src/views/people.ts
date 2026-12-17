@@ -2,7 +2,15 @@ import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
 import { formatDate, pluralize } from '../format';
 import type { Me, Person } from '../types';
-import { avatar, button, confirmAction, el, setButtonBusy, toast } from '../ui';
+import {
+  avatar,
+  button,
+  confirmAction,
+  el,
+  seesLoader,
+  setButtonBusy,
+  toast,
+} from '../ui';
 
 export interface PeopleController {
   reload(): void;
@@ -31,7 +39,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
 
   const sub = el('p', { class: 'view-sub' }, 'Loading people…');
   const alert = el('p', { class: 'form-error alert', role: 'alert', hidden: true });
-  const list = el('div', { class: 'people-list' }, el('p', { class: 'state-msg' }, 'Loading people…'));
+  const list = el('div', { class: 'people-list' }, seesLoader('Loading people…'));
 
   const head = el(
     'header',
@@ -142,7 +150,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
   async function load(): Promise<void> {
     const token = ++loadToken;
     if (people.length === 0) {
-      list.replaceChildren(el('p', { class: 'state-msg' }, 'Loading people…'));
+      list.replaceChildren(seesLoader('Loading people…'));
     } else {
       list.classList.add('is-loading');
     }

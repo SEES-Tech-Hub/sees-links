@@ -14,6 +14,9 @@ Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1�
   over the dock. The mobile avatar opens the account dropdown (email, role and the mock
   role switch); email and role are hidden until tapped. Inputs focus via border colour
   only; there are no shadows anywhere — borders, spacing and colour carry depth.
+- **Preloader** — boot and data-loading states use the SEES animated ball mark: four
+  staggered trace groups orbit a pulsing centre ball (same animation as the Games Hub
+  loader), with a static mark under `prefers-reduced-motion`.
 - **404** — `public/404.html` at the repo root, self-contained (logo inlined).
 - **Brand assets** — `favicon.png` is the white mark on a rounded `#01221a` tile.
 
