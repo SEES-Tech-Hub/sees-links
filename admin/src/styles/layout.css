@@ -233,6 +233,35 @@
     height: 20px;
   }
 
+  .rail-signout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 2px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    color: var(--nav-fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background var(--transition),
+      color var(--transition);
+  }
+
+  .rail-signout:hover {
+    background: var(--nav-hover-bg);
+    color: var(--nav-fg);
+  }
+
+  .rail-signout .nav-icon,
+  .rail-signout .icon {
+    width: 20px;
+    height: 20px;
+  }
+
   /* Collapsed rail */
   .app.is-collapsed .brand {
     justify-content: center;
@@ -247,7 +276,8 @@
   }
 
   .app.is-collapsed .nav-item,
-  .app.is-collapsed .rail-collapse {
+  .app.is-collapsed .rail-collapse,
+  .app.is-collapsed .rail-signout {
     justify-content: center;
     padding: 10px;
   }
@@ -540,6 +570,35 @@
     }
 
     .account-switch .icon {
+      width: 18px;
+      height: 18px;
+      color: var(--muted-foreground);
+    }
+
+    .account-signout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        border-color var(--transition);
+    }
+
+    .account-signout:hover {
+      background: var(--muted);
+      border-color: var(--border-strong);
+    }
+
+    .account-signout .icon {
       width: 18px;
       height: 18px;
       color: var(--muted-foreground);

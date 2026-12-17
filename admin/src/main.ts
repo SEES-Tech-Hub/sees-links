@@ -20,6 +20,7 @@ type Route = 'links' | 'people';
 
 const app = document.getElementById('app')!;
 const COLLAPSE_KEY = 'sees:rail-collapsed';
+const SIGN_OUT_URL = '/cdn-cgi/access/logout';
 
 let me: Me | null = null;
 let route: Route = 'links';
@@ -153,6 +154,13 @@ function renderShell(): void {
     ),
   );
 
+  const railSignOut = el(
+    'a',
+    { class: 'rail-signout', href: SIGN_OUT_URL, title: 'Sign out' },
+    el('span', { class: 'nav-icon' }, icon('logout')),
+    el('span', { class: 'nav-label' }, 'Sign out'),
+  );
+
   const rail = el(
     'aside',
     { class: 'rail-wrap' },
@@ -180,6 +188,7 @@ function renderShell(): void {
       el('div', { class: 'rail-spacer' }),
       devSwitch,
       railMe,
+      railSignOut,
       collapseBtn,
     ),
   );
@@ -238,6 +247,12 @@ function renderShell(): void {
             el('span', {}, `Mock data · view as ${nextRole}`),
           )
         : null,
+      el(
+        'a',
+        { class: 'account-signout', href: SIGN_OUT_URL },
+        icon('logout'),
+        el('span', {}, 'Sign out'),
+      ),
     );
     accountHandle = openPopover({
       trigger: accountBtn,

@@ -14,7 +14,9 @@ Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1�
 - **Chrome** — collapsible dark rail (18rem / 5.25rem, persisted in `localStorage`) on
   desktop; taller top bar plus fixed dock on mobile, with a cut-in notch where the
   gold **+** sits lowered into the bar. The mobile avatar opens the account dropdown
-  (email, role and the mock role switch); email and role are hidden until tapped.
+  (email, role, mock role switch and Sign out); the desktop rail has a Sign out action
+  under the account row. Both link to `/cdn-cgi/access/logout`, Cloudflare Access's
+  logout endpoint. Email and role are hidden until tapped.
   Inputs focus via border colour only; there are no shadows anywhere — borders,
   spacing and colour carry depth.
 - **Loading** — the boot screen uses the SEES animated ball mark: four staggered trace
