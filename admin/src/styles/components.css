@@ -362,7 +362,7 @@
     padding: 0;
     background: transparent;
     border: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     color: var(--foreground);
   }
 
@@ -390,7 +390,12 @@
     padding: 24px;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Icon-only dialog controls (close) are fully round. */
+  .dialog .btn-icon {
+    border-radius: 50%;
   }
 
   .dialog-title {
@@ -615,8 +620,8 @@
     }
 
     .sheet-dialog {
-      inset: auto 0 var(--keyboard-inset, 0px) 0;
-      width: 100%;
+      inset: auto 12px calc(var(--keyboard-inset, 0px) + 12px + env(safe-area-inset-bottom)) 12px;
+      width: auto;
       max-width: none;
       margin: 0;
     }
@@ -626,17 +631,18 @@
     }
 
     .sheet-dialog .dialog-card {
-      max-height: calc(var(--vv-height, 100dvh) - 16px - env(safe-area-inset-top));
-      padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
-      border-left: 0;
-      border-right: 0;
-      border-bottom: 0;
-      border-radius: 20px 20px 0 0;
+      max-height: calc(var(--vv-height, 100dvh) - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      padding: 14px 16px 18px;
+      border-radius: var(--radius-xl);
       overflow-y: auto;
     }
 
+    .has-keyboard .sheet-dialog {
+      bottom: calc(var(--keyboard-inset, 0px) + 12px);
+    }
+
     .has-keyboard .sheet-dialog .dialog-card {
-      padding-bottom: 18px;
+      max-height: calc(var(--vv-height, 100dvh) - 28px - env(safe-area-inset-top));
     }
 
     .sheet-handle {
@@ -654,18 +660,14 @@
     }
 
     .menu {
+      inset-inline: max(12px, calc(50% - 14rem));
       top: auto;
-      right: 0;
-      bottom: 0;
-      left: 0;
+      bottom: calc(12px + env(safe-area-inset-bottom));
       width: auto;
       min-width: 0;
       max-width: none;
-      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
-      border-right: 0;
-      border-bottom: 0;
-      border-left: 0;
-      border-radius: 20px 20px 0 0;
+      padding: 8px 10px 10px;
+      border-radius: var(--radius-xl);
       animation: sheet-up 200ms ease;
     }
 

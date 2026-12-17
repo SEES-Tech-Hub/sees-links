@@ -11,8 +11,10 @@ Plain Vite + TypeScript (no framework) for the SEES link shortener admin. Covers
 - Table at **≥1230px**; cards below that. Card click stats and creator start
   collapsed behind the header chevron; open cards stay open across list refreshes.
 - Row actions: **Copy**, **QR PNG**, edit destination, and disable/enable.
-- On **≤900px**, the action menu opens as a bottom sheet.
-- Create and edit use a centred modal on desktop and a bottom sheet on mobile.
+- On **≤900px**, the action menu opens as a floating bottom sheet.
+- Create and edit use a centred modal on desktop and a floating bottom sheet on
+  mobile. Dialog cards and sheets sit inset from the screen edges with fully
+  rounded corners, a full border and circular close buttons.
 - Mobile sheets do not autofocus fields, so the keyboard stays closed when they
   open. Once a field is tapped, the sheet lifts above the keyboard and scrolls.
 - Long slugs, short URLs, destinations and emails truncate, with the full value in
