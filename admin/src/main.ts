@@ -378,10 +378,40 @@ function renderShell(): void {
   routeNavigator = renderRoute;
 }
 
+function installSheetViewportSync(): void {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  if (!vv) return;
+  let frame = 0;
+
+  const sync = (): void => {
+    frame = 0;
+    const height = Math.round(vv.height * 100) / 100;
+    const inset = Math.max(
+      0,
+      Math.round((window.innerHeight - vv.offsetTop - vv.height) * 100) / 100,
+    );
+    root.style.setProperty('--vv-height', `${height}px`);
+    root.style.setProperty('--keyboard-inset', `${inset}px`);
+    root.classList.toggle('has-keyboard', inset > 1);
+  };
+
+  const schedule = (): void => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(sync);
+  };
+
+  vv.addEventListener('resize', schedule);
+  vv.addEventListener('scroll', schedule);
+  window.addEventListener('resize', schedule);
+  sync();
+}
+
 function handleHashChange(): void {
   routeNavigator?.();
 }
 
+installSheetViewportSync();
 window.addEventListener('hashchange', handleHashChange);
 
 void boot();

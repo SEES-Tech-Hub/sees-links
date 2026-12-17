@@ -5,7 +5,9 @@ Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1�
 - **Links** (`#links`) — newest first, search by slug or target. A table from 1230px
   (cards below), with one-tap **Copy** in the row and a **⋯ context menu** for QR PNG,
   edit destination and disable/enable; on ≤900px the menu is a bottom sheet. Create and
-  edit open as a centred modal on desktop and a bottom sheet on mobile. Long slugs,
+  edit open as a centred modal on desktop and a bottom sheet on mobile. Bottom sheets
+  don't autofocus fields on phones, so the keyboard stays closed when they open; when a
+  field is tapped, the sheet lifts above the keyboard and scrolls. Long slugs,
   short URLs, destinations and emails truncate with the full value in `title`; the
   created-by column is an avatar button that reveals the email on click/tap.
 - **People** (`#people`) — owner pinned first; the owner can add/remove admins; admins get a read-only list.

@@ -33,6 +33,11 @@ const FALLBACK_MESSAGES: Record<string, string> = {
 };
 
 const TABLE_QUERY = '(min-width: 1230px)';
+const SHEET_QUERY = '(max-width: 900px)';
+
+function isSheetViewport(): boolean {
+  return window.matchMedia(SHEET_QUERY).matches;
+}
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -204,7 +209,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   function openCreate(): void {
     resetCreate();
     if (!createDialog.open) createDialog.showModal();
-    targetInput.focus({ preventScroll: true });
+    if (!isSheetViewport()) targetInput.focus({ preventScroll: true });
   }
 
   function closeCreate(): void {
@@ -974,8 +979,10 @@ export function mountLinks(container: HTMLElement): LinksController {
     editDialog = dialog;
     document.body.append(dialog);
     dialog.showModal();
-    input.focus();
-    input.select();
+    if (!isSheetViewport()) {
+      input.focus();
+      input.select();
+    }
   }
 
   // --- QR dialog ----------------------------------------------------------
