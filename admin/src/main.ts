@@ -5,8 +5,9 @@ import { setMockRole } from './mock';
 import type { Me, Role } from './types';
 import { avatar, button, el, icon } from './ui';
 import { mountLinks, type LinksController } from './views/links';
+import { mountPeople } from './views/people';
 
-type Route = 'links';
+type Route = 'links' | 'people';
 
 const app = document.getElementById('app')!;
 const COLLAPSE_KEY = 'sees:rail-collapsed';
@@ -53,7 +54,7 @@ function renderBootError(error: unknown): void {
   const denied = error instanceof ApiError && error.status === 403;
   const title = denied ? "You don't have access" : "Couldn't load SEES Links";
   const text = denied
-    ? 'Ask the owner to add your email, then try again.'
+    ? 'Ask the owner to add your email on the People screen, then try again.'
     : errorMessage(error);
   const children: Node[] = [
     el('img', { class: 'boot-card-logo', src: './sees-logo-green.png', alt: '', width: '72', height: '72' }),
@@ -100,6 +101,7 @@ function renderShell(): void {
     'nav',
     { class: 'rail-nav', 'aria-label': 'Primary' },
     railNavItem('links', 'Links', 'link'),
+    railNavItem('people', 'People', 'people'),
   );
 
   const collapseBtn = el(
@@ -232,6 +234,7 @@ function renderShell(): void {
     { class: 'dock', 'aria-label': 'Primary' },
     dockItem('links', 'Links', 'link'),
     newDockBtn,
+    dockItem('people', 'People', 'people'),
   );
 
   const view = el('main', { class: 'main', id: 'view', tabindex: '-1' });
@@ -268,14 +271,26 @@ function renderShell(): void {
   }
 
   function openNewFromDock(): void {
+    if (route !== 'links') {
+      history.pushState(null, '', '#links');
+      route = 'links';
+      renderRoute();
+    }
     linksController?.openCreate();
   }
 
   function renderRoute(): void {
+    route = location.hash === '#people' ? 'people' : 'links';
     updateNavRefs();
     view.replaceChildren();
-    linksController = mountLinks(view);
-    document.title = 'Links · SEES Links';
+    linksController = null;
+    if (route === 'people') {
+      mountPeople(view, currentMe);
+      document.title = 'People · SEES Links';
+    } else {
+      linksController = mountLinks(view);
+      document.title = 'Links · SEES Links';
+    }
     window.scrollTo(0, 0);
   }
 

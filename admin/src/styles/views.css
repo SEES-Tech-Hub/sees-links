@@ -281,6 +281,113 @@
     font-size: 0.9375rem;
     text-align: center;
   }
+
+  /* ---------- QR dialog ---------- */
+  .dialog-qr {
+    max-width: min(26rem, calc(100vw - 32px));
+  }
+
+  .qr-card {
+    gap: 16px;
+  }
+
+  .qr-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .qr-wrap {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .qr-image {
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  .qr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ---------- People ---------- */
+  .add-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+  }
+
+  .add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .add-field {
+    flex: 1 1 16rem;
+  }
+
+  .add-action {
+    flex: none;
+  }
+
+  .people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity var(--transition);
+  }
+
+  .people-list.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .person-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+  }
+
+  .person-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .person-email {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .person-meta {
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .person-card .badge,
+  .person-card > .btn {
+    flex: none;
+  }
+
   @media (max-width: 700px) {
     .create-grid {
       grid-template-columns: 1fr;
@@ -303,6 +410,41 @@
 
     .link-actions .btn {
       width: 100%;
+    }
+
+    .add-action {
+      flex: 1 1 100%;
+    }
+
+    .add-action .btn {
+      width: 100%;
+    }
+
+    .person-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: 8px;
+    }
+
+    .person-card .avatar {
+      grid-area: 1 / 1;
+    }
+
+    .person-info {
+      grid-area: 1 / 2;
+    }
+
+    .person-card .badge {
+      grid-area: 1 / 3;
+      justify-self: end;
+    }
+
+    .person-card > .btn {
+      grid-row: 2;
+      grid-column: 2 / -1;
+      justify-self: start;
     }
   }
 

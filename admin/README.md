@@ -1,10 +1,12 @@
 # SEES Links — admin UI
 
-Plain Vite + TypeScript (no framework). Links view on a contract-accurate mock API.
+Plain Vite + TypeScript (no framework). Covers the admin UI for A1–A12 and P1–P5, plus the branded 404 page (R3).
 
-- **Links** (`#links`) — newest first (slug, target, clicks, last clicked, created by, enabled/disabled); search by slug or target; create with an optional custom slug and a live preview of `go.seesunilag.com/<slug>`; edit the destination; disable (with confirmation) or enable.
+- **Links** (`#links`) — newest first, search by slug or target, create (optional custom slug with live preview), inline edit destination, disable (with confirmation) / enable, copy short link, download QR PNG.
+- **People** (`#people`) — owner pinned first; the owner can add/remove admins; admins get a read-only list.
+- **404** — `public/404.html` at the repo root, self-contained (logo inlined).
 
-Hash routing (`#links`) means the Worker needs **no SPA fallback**.
+Hash routing (`#links` / `#people`) means the Worker needs **no SPA fallback**.
 
 ## Run
 
@@ -32,8 +34,8 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 
 ### Mock test hooks
 
-- Sidebar pill **"Mock data · view as admin/owner"** toggles the signed-in role.
-  Not rendered against the real API.
+- Sidebar pill **"Mock data · view as admin/owner"** toggles the signed-in role so the
+  read-only admin People screen (P5) can be previewed. Not rendered against the real API.
 - Adding any email that starts with `fail@` throws the 502 `access_sync_failed`
   response to exercise that message.
 - Seed links: `dinner` (enabled), `y3-group` (enabled), `kQzWbe` (random-looking,
@@ -42,9 +44,9 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 ## Notes for integration
 
 - `admin/package.json` + `admin/pnpm-lock.yaml` exist because the root scaffold had not
-  landed when this was built. Dependencies (`vite`, `typescript`) can be merged into
-  a root workspace later; scripts should keep serving `admin/` as the Vite root with
-  `base: './'`.
+  landed when this was built. Dependencies (`vite`, `typescript`, `qrcode`,
+  `@types/qrcode`) can be merged into a root workspace later; scripts should keep
+  serving `admin/` as the Vite root with `base: './'`.
 - Mock validation mirrors the contract: custom slugs lowercase `[a-z0-9-]{1,64}`,
   reserved slugs (`admin`, `api`, `assets`, `favicon.ico`, `robots.txt`), 6-letter
   mixed-case random slugs via `crypto.getRandomValues`, targets must be `http(s)://`

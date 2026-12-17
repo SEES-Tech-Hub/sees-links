@@ -1,0 +1,242 @@
+import { api } from '../api';
+import { ApiError, errorMessage } from '../errors';
+import { formatDate, pluralize } from '../format';
+import type { Me, Person } from '../types';
+import { avatar, button, confirmAction, el, setButtonBusy, toast } from '../ui';
+
+export interface PeopleController {
+  reload(): void;
+}
+
+const FALLBACK_MESSAGES: Record<string, string> = {
+  invalid_email: "That doesn't look like a valid email address.",
+  already_has_access: 'That email already has access.',
+  forbidden: 'Only the owner can change access.',
+  cannot_remove_owner: "The owner can't be removed.",
+  not_found: 'That person no longer has access.',
+  access_sync_failed: "Couldn't update access in Cloudflare. Nothing was changed. Try again.",
+};
+
+function friendlyError(error: unknown): string {
+  if (error instanceof ApiError) {
+    return FALLBACK_MESSAGES[error.code] ?? error.message;
+  }
+  return errorMessage(error);
+}
+
+export function mountPeople(container: HTMLElement, me: Me): PeopleController {
+  const isOwner = me.role === 'owner';
+  let people: Person[] = [];
+  let loadToken = 0;
+
+  const sub = el('p', { class: 'view-sub' }, 'Loading people…');
+  const alert = el('p', { class: 'form-error alert', role: 'alert', hidden: true });
+  const list = el('div', { class: 'people-list' }, el('p', { class: 'state-msg' }, 'Loading people…'));
+
+  const head = el(
+    'header',
+    { class: 'view-head' },
+    el(
+      'div',
+      { class: 'view-heading' },
+      el('h1', { class: 'view-title' }, 'People'),
+      sub,
+    ),
+  );
+
+  // --- Add person (owner only) -------------------------------------------
+  const emailInput = el('input', {
+    id: 'add-email',
+    class: 'input',
+    type: 'email',
+    inputmode: 'email',
+    placeholder: 'name@seesunilag.com',
+    autocomplete: 'off',
+    spellcheck: 'false',
+  });
+  const addSubmit = button('Add person', { variant: 'primary', type: 'submit', icon: 'plus' });
+  const addError = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const addForm = el(
+    'form',
+    { class: 'card add-card', novalidate: true },
+    el(
+      'div',
+      { class: 'add-row' },
+      el(
+        'div',
+        { class: 'field add-field' },
+        el('label', { for: 'add-email' }, 'Add someone by email'),
+        emailInput,
+      ),
+      el('div', { class: 'add-action' }, addSubmit),
+    ),
+    addError,
+    el(
+      'p',
+      { class: 'field-help' },
+      'They sign in with a one-time code and can manage links as an admin.',
+    ),
+  );
+
+  function showAddError(message: string): void {
+    addError.textContent = message;
+    addError.hidden = false;
+  }
+  function hideAddError(): void {
+    addError.textContent = '';
+    addError.hidden = true;
+  }
+  function showAlert(message: string): void {
+    alert.textContent = message;
+    alert.hidden = false;
+  }
+  function hideAlert(): void {
+    alert.textContent = '';
+    alert.hidden = true;
+  }
+
+  if (isOwner) {
+    addForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideAddError();
+      hideAlert();
+      emailInput.removeAttribute('aria-invalid');
+      const email = emailInput.value.trim();
+      if (email === '') {
+        showAddError('Enter an email address.');
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+        return;
+      }
+      setButtonBusy(addSubmit, true, 'Adding…');
+      emailInput.disabled = true;
+      try {
+        const person = await api.addPerson(email);
+        toast(`Added ${person.email}`);
+        addForm.reset();
+        await load();
+      } catch (error) {
+        showAddError(friendlyError(error));
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+      } finally {
+        setButtonBusy(addSubmit, false, 'Add person');
+        emailInput.disabled = false;
+      }
+    });
+  }
+
+  container.append(
+    head,
+    isOwner
+      ? addForm
+      : el(
+          'p',
+          { class: 'note' },
+          'Only the owner can add or remove people. You can see who has access.',
+        ),
+    alert,
+    list,
+  );
+
+  async function load(): Promise<void> {
+    const token = ++loadToken;
+    if (people.length === 0) {
+      list.replaceChildren(el('p', { class: 'state-msg' }, 'Loading people…'));
+    } else {
+      list.classList.add('is-loading');
+    }
+    try {
+      const data = await api.listPeople();
+      if (token !== loadToken) return;
+      people = data;
+      renderList();
+      updateSub();
+    } catch (error) {
+      if (token !== loadToken) return;
+      list.replaceChildren(
+        el(
+          'div',
+          { class: 'card state-card' },
+          el('h2', { class: 'state-title' }, "Couldn't load people"),
+          el('p', { class: 'state-text' }, friendlyError(error)),
+          button('Try again', { variant: 'primary', onClick: () => void load() }),
+        ),
+      );
+      sub.textContent = 'Could not load people';
+    } finally {
+      if (token === loadToken) list.classList.remove('is-loading');
+    }
+  }
+
+  function updateSub(): void {
+    sub.textContent = `${pluralize(people.length, 'person', 'people')} with access`;
+  }
+
+  function renderList(): void {
+    list.replaceChildren();
+    // The owner is always pinned first (PRD P1).
+    const sorted = [...people].sort((a, b) => {
+      if (a.role === b.role) return 0;
+      return a.role === 'owner' ? -1 : 1;
+    });
+    for (const person of sorted) {
+      list.append(renderPerson(person));
+    }
+  }
+
+  function renderPerson(person: Person): HTMLElement {
+    const isPersonOwner = person.role === 'owner';
+    const meta = isPersonOwner
+      ? 'Owner · set at deploy'
+      : `Added by ${person.added_by ?? '—'} · ${formatDate(person.added_at)}`;
+    const row = el(
+      'article',
+      { class: `card person-card${isPersonOwner ? ' is-owner' : ''}` },
+      avatar(person.email),
+      el(
+        'div',
+        { class: 'person-info' },
+        el('p', { class: 'person-email' }, person.email),
+        el('p', { class: 'person-meta', title: person.added_by ?? undefined }, meta),
+      ),
+      el(
+        'span',
+        { class: `badge ${isPersonOwner ? 'badge-owner' : 'badge-admin'}` },
+        isPersonOwner ? 'Owner' : 'Admin',
+      ),
+      isOwner && !isPersonOwner
+        ? button('Remove', {
+            size: 'sm',
+            variant: 'danger-ghost',
+            icon: 'trash',
+            onClick: () => void removePerson(person),
+          })
+        : null,
+    );
+    return row;
+  }
+
+  async function removePerson(person: Person): Promise<void> {
+    const ok = await confirmAction({
+      title: `Remove ${person.email}?`,
+      message:
+        "They'll be removed from the Cloudflare Access policy and won't be able to sign in again unless you add them back.",
+      confirmLabel: 'Remove access',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    hideAlert();
+    try {
+      await api.removePerson(person.email);
+      toast(`Removed ${person.email}`);
+      await load();
+    } catch (error) {
+      showAlert(friendlyError(error));
+    }
+  }
+
+  void load();
+
+  return { reload: () => void load() };
+}

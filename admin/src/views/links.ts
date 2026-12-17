@@ -1,6 +1,7 @@
+import QRCode from 'qrcode';
 import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
-import { pluralize, shortUrl, timeAgo } from '../format';
+import { fullUrl, pluralize, shortUrl, timeAgo } from '../format';
 import type { Link } from '../types';
 import { button, confirmAction, el, icon, setButtonBusy, toast } from '../ui';
 
@@ -427,6 +428,8 @@ export function mountLinks(container: HTMLElement): LinksController {
     const actions = el(
       'div',
       { class: 'link-actions' },
+      button('Copy', { size: 'sm', icon: 'copy', onClick: () => void copyLink(link) }),
+      button('QR', { size: 'sm', icon: 'qr', onClick: () => void openQr(link) }),
       button('Edit', { size: 'sm', icon: 'edit', onClick: () => startEdit(targetRow, link) }),
       link.disabled
         ? button('Enable', {
@@ -462,6 +465,31 @@ export function mountLinks(container: HTMLElement): LinksController {
   }
 
   // --- Actions ------------------------------------------------------------
+  async function copyLink(link: Link): Promise<void> {
+    const text = fullUrl(link.slug);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const area = el('textarea', { class: 'sr-only', 'aria-hidden': 'true', readonly: true });
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+      area.remove();
+    }
+    if (copied) {
+      toast(`Copied ${shortUrl(link.slug)}`);
+    } else {
+      toast(`Couldn't copy. The link is ${shortUrl(link.slug)}`, 'error');
+    }
+  }
+
   async function setDisabled(link: Link, disabled: boolean): Promise<void> {
     if (disabled) {
       const ok = await confirmAction({
@@ -542,6 +570,78 @@ export function mountLinks(container: HTMLElement): LinksController {
     targetRow.replaceWith(form);
     input.focus();
     input.select();
+  }
+
+  async function openQr(link: Link): Promise<void> {
+    const qrImage = el('img', {
+      class: 'qr-image',
+      alt: `QR code for ${shortUrl(link.slug)}`,
+      width: '260',
+      height: '260',
+    });
+    const qrWrap = el('div', { class: 'qr-wrap' }, el('p', { class: 'state-msg' }, 'Generating QR code…'));
+    const download = el(
+      'a',
+      { class: 'btn btn-primary is-disabled', 'aria-disabled': 'true' },
+      icon('qr'),
+      el('span', { class: 'btn-label' }, 'Download PNG'),
+    );
+    download.addEventListener('click', (event) => {
+      if (download.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+    const closeBtn = button('Close', { variant: 'ghost', onClick: () => dialog.close() });
+    const dialog = el(
+      'dialog',
+      { class: 'dialog dialog-qr', 'aria-label': `QR code for ${shortUrl(link.slug)}` },
+      el(
+        'div',
+        { class: 'dialog-card qr-card' },
+        el(
+          'div',
+          { class: 'qr-head' },
+          el(
+            'div',
+            {},
+            el('h2', { class: 'dialog-title' }, 'QR code'),
+            el('p', { class: 'dialog-text mono' }, shortUrl(link.slug)),
+          ),
+          button('Close', {
+            variant: 'ghost',
+            icon: 'x',
+            iconOnly: true,
+            title: 'Close',
+            onClick: () => dialog.close(),
+          }),
+        ),
+        qrWrap,
+        el('div', { class: 'qr-actions' }, download, closeBtn),
+      ),
+    );
+    dialog.addEventListener('close', () => dialog.remove());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+
+    try {
+      const dataUrl = await QRCode.toDataURL(fullUrl(link.slug), {
+        width: 1024,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#01221a', light: '#ffffff' },
+      });
+      qrImage.src = dataUrl;
+      qrWrap.replaceChildren(qrImage);
+      download.setAttribute('href', dataUrl);
+      download.setAttribute('download', `sees-link-${link.slug}.png`);
+      download.setAttribute('aria-disabled', 'false');
+      download.classList.remove('is-disabled');
+    } catch {
+      qrWrap.replaceChildren(
+        el('p', { class: 'form-error' }, "Couldn't generate the QR code. Try again."),
+      );
+    }
   }
 
   updatePreview();
