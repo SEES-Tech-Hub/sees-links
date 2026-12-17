@@ -2,7 +2,7 @@
 
 Plain Vite + TypeScript (no framework). Links view on a contract-accurate mock API.
 
-- **Links** (`#links`) — newest first (slug, target, clicks, last clicked, created by, enabled/disabled); create with an optional custom slug and a live preview of `go.seesunilag.com/<slug>`.
+- **Links** (`#links`) — newest first (slug, target, clicks, last clicked, created by, enabled/disabled); search by slug or target; create with an optional custom slug and a live preview of `go.seesunilag.com/<slug>`; edit the destination; disable (with confirmation) or enable.
 
 Hash routing (`#links`) means the Worker needs **no SPA fallback**.
 

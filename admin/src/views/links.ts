@@ -2,7 +2,7 @@ import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
 import { pluralize, shortUrl, timeAgo } from '../format';
 import type { Link } from '../types';
-import { button, el, setButtonBusy, toast } from '../ui';
+import { button, confirmAction, el, icon, setButtonBusy, toast } from '../ui';
 
 export interface LinksController {
   openCreate(): void;
@@ -13,6 +13,7 @@ const FALLBACK_MESSAGES: Record<string, string> = {
   reserved_slug: 'That slug is reserved. Try another one.',
   invalid_target: "The destination must start with http:// or https:// and can't point back to go.seesunilag.com.",
   slug_taken: 'That slug is taken. Try another one.',
+  not_found: "That link doesn't exist anymore. Refresh the list.",
 };
 
 function friendlyError(error: unknown): string {
@@ -24,11 +25,24 @@ function friendlyError(error: unknown): string {
 
 export function mountLinks(container: HTMLElement): LinksController {
   let links: Link[] = [];
+  let query = '';
   let loadToken = 0;
+  let debounceTimer: number | undefined;
   let flashSlug: string | null = null;
 
   // --- Header -------------------------------------------------------------
   const sub = el('p', { class: 'view-sub' }, 'Loading links…');
+
+  // --- Search -------------------------------------------------------------
+  const searchInput = el('input', {
+    type: 'search',
+    class: 'search-input',
+    placeholder: 'Search slug or target',
+    'aria-label': 'Search links by slug or target',
+    autocomplete: 'off',
+    spellcheck: 'false',
+  });
+  const searchBox = el('div', { class: 'search' }, icon('search'), searchInput);
 
   // --- List ---------------------------------------------------------------
   const list = el('div', { class: 'link-list' });
@@ -182,7 +196,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     newBtn,
   );
 
-  container.append(head, createForm, list);
+  container.append(head, el('div', { class: 'toolbar' }, searchBox), createForm, list);
 
   // --- Events -------------------------------------------------------------
   slugInput.addEventListener('input', () => {
@@ -220,6 +234,8 @@ export function mountLinks(container: HTMLElement): LinksController {
         target,
       });
       toast(`Created ${shortUrl(created.slug)}`);
+      query = '';
+      searchInput.value = '';
       closeCreate();
       flashSlug = created.slug;
       await load();
@@ -246,6 +262,14 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
   });
 
+  searchInput.addEventListener('input', () => {
+    query = searchInput.value;
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(() => {
+      void load();
+    }, 180);
+  });
+
   // --- Data loading -------------------------------------------------------
   async function load(): Promise<void> {
     const token = ++loadToken;
@@ -256,7 +280,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
     list.setAttribute('aria-busy', 'true');
     try {
-      const data = await api.listLinks();
+      const data = await api.listLinks(query.trim() || undefined);
       if (token !== loadToken) return;
       links = data;
       renderList();
@@ -275,8 +299,17 @@ export function mountLinks(container: HTMLElement): LinksController {
 
   function updateSub(): void {
     const disabled = links.filter((link) => link.disabled).length;
-    const base = pluralize(links.length, 'link');
+    const q = query.trim();
+    const base = q
+      ? `${pluralize(links.length, 'link')} matching “${q}”`
+      : pluralize(links.length, 'link');
     sub.textContent = disabled > 0 ? `${base} · ${disabled} disabled` : base;
+  }
+
+  function replaceLink(updated: Link): void {
+    links = links.map((link) => (link.slug === updated.slug ? updated : link));
+    renderList();
+    updateSub();
   }
 
   function renderList(): void {
@@ -285,23 +318,44 @@ export function mountLinks(container: HTMLElement): LinksController {
     list.replaceChildren();
 
     if (links.length === 0) {
-      list.append(
-        el(
-          'div',
-          { class: 'card state-card' },
-          el('h2', { class: 'state-title' }, 'No links yet'),
+      const q = query.trim();
+      if (q) {
+        list.append(
           el(
-            'p',
-            { class: 'state-text' },
-            'Create the first short link for a form, group invite or event page.',
+            'div',
+            { class: 'card state-card' },
+            el('h2', { class: 'state-title' }, 'No links match your search'),
+            el('p', { class: 'state-text' }, `Nothing matches “${q}”.`),
+            button('Clear search', {
+              variant: 'ghost',
+              onClick: () => {
+                searchInput.value = '';
+                query = '';
+                void load();
+                searchInput.focus();
+              },
+            }),
           ),
-          button('Create the first link', {
-            variant: 'primary',
-            icon: 'plus',
-            onClick: () => openCreate(),
-          }),
-        ),
-      );
+        );
+      } else {
+        list.append(
+          el(
+            'div',
+            { class: 'card state-card' },
+            el('h2', { class: 'state-title' }, 'No links yet'),
+            el(
+              'p',
+              { class: 'state-text' },
+              'Create the first short link for a form, group invite or event page.',
+            ),
+            button('Create the first link', {
+              variant: 'primary',
+              icon: 'plus',
+              onClick: () => openCreate(),
+            }),
+          ),
+        );
+      }
       return;
     }
 
@@ -370,6 +424,24 @@ export function mountLinks(container: HTMLElement): LinksController {
       ),
     );
 
+    const actions = el(
+      'div',
+      { class: 'link-actions' },
+      button('Edit', { size: 'sm', icon: 'edit', onClick: () => startEdit(targetRow, link) }),
+      link.disabled
+        ? button('Enable', {
+            size: 'sm',
+            icon: 'refresh',
+            onClick: () => void setDisabled(link, false),
+          })
+        : button('Disable', {
+            size: 'sm',
+            icon: 'ban',
+            className: 'link-disable',
+            onClick: () => void setDisabled(link, true),
+          }),
+    );
+
     card.append(
       el(
         'div',
@@ -384,8 +456,92 @@ export function mountLinks(container: HTMLElement): LinksController {
       ),
       targetRow,
       meta,
+      actions,
     );
     return card;
+  }
+
+  // --- Actions ------------------------------------------------------------
+  async function setDisabled(link: Link, disabled: boolean): Promise<void> {
+    if (disabled) {
+      const ok = await confirmAction({
+        title: `Disable ${link.slug}?`,
+        message:
+          'Anyone opening this short link will see the 404 page. You can re-enable it at any time.',
+        confirmLabel: 'Disable link',
+        tone: 'danger',
+      });
+      if (!ok) return;
+    }
+    try {
+      const updated = await api.updateLink(link.slug, { disabled });
+      replaceLink(updated);
+      toast(
+        updated.disabled
+          ? `${shortUrl(updated.slug)} disabled`
+          : `${shortUrl(updated.slug)} enabled`,
+      );
+    } catch (error) {
+      toast(friendlyError(error), 'error');
+    }
+  }
+
+  function startEdit(targetRow: HTMLElement, link: Link): void {
+    const input = el('input', {
+      type: 'url',
+      class: 'input',
+      value: link.target,
+      inputmode: 'url',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      'aria-label': `New destination for ${link.slug}`,
+    });
+    const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
+    const save = button('Save', { variant: 'primary', size: 'sm', type: 'submit' });
+    const cancel = button('Cancel', { variant: 'ghost', size: 'sm' });
+    const form = el(
+      'form',
+      { class: 'edit-form', novalidate: true },
+      el('div', { class: 'edit-row' }, input, save, cancel),
+      error,
+    );
+
+    cancel.addEventListener('click', () => renderList());
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.hidden = true;
+      const value = input.value.trim();
+      if (value === '') {
+        error.textContent = 'Enter a destination URL.';
+        error.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+      save.disabled = true;
+      cancel.disabled = true;
+      input.disabled = true;
+      const label = save.querySelector('.btn-label');
+      if (label) label.textContent = 'Saving…';
+      try {
+        const updated = await api.updateLink(link.slug, { target: value });
+        replaceLink(updated);
+        toast('Destination updated');
+      } catch (err) {
+        save.disabled = false;
+        cancel.disabled = false;
+        input.disabled = false;
+        if (label) label.textContent = 'Save';
+        error.textContent = friendlyError(err);
+        error.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+      }
+    });
+
+    targetRow.replaceWith(form);
+    input.focus();
+    input.select();
   }
 
   updatePreview();

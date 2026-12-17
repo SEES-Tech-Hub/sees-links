@@ -219,6 +219,37 @@
     font-size: 1rem;
     font-weight: 700;
   }
+
+  .link-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .link-disable:hover:not(:disabled) {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+
+  .edit-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .edit-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .edit-row .input {
+    flex: 1 1 14rem;
+  }
+
   /* ---------- Empty / error states ---------- */
   .state-card {
     display: flex;
@@ -263,6 +294,15 @@
 
     .link-card {
       padding: 16px;
+    }
+
+    .link-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .link-actions .btn {
+      width: 100%;
     }
   }
 

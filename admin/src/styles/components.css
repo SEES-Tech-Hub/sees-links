@@ -290,6 +290,97 @@
     font-size: 0.875rem;
     font-weight: 700;
   }
+
+  /* ---------- Search ---------- */
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search > .icon {
+    position: absolute;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px 10px 38px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 1rem;
+    box-shadow: 0 1px 2px rgb(1 18 15 / 0.03);
+    appearance: none;
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .search-input::placeholder {
+    color: #7c8a85;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(30 122 87 / 0.18);
+  }
+
+  /* ---------- Dialogs ---------- */
+  .dialog {
+    width: 100%;
+    max-width: min(28rem, calc(100vw - 32px));
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-lg);
+    color: var(--foreground);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .dialog::backdrop {
+    background: rgb(1 18 15 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+
+  .dialog[open] {
+    animation: dialog-in 160ms ease;
+  }
+
+  .dialog-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    background: var(--card);
+    border-radius: var(--radius-lg);
+  }
+
+  .dialog-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .dialog-text {
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
   /* ---------- Toasts ---------- */
   .toasts {
     position: fixed;
@@ -351,6 +442,16 @@
 
     .toasts {
       bottom: calc(var(--dock-h) + 20px + env(safe-area-inset-bottom));
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 }

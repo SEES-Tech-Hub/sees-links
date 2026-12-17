@@ -118,4 +118,50 @@ export function toast(message: string, tone: 'default' | 'error' = 'default'): v
   }, 2800);
 }
 
+export function confirmAction(opts: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  tone?: 'primary' | 'danger';
+}): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+      if (dialog.open) dialog.close();
+    };
 
+    const cancel = button('Cancel', {
+      variant: 'ghost',
+      onClick: () => finish(false),
+    });
+    const confirm = button(opts.confirmLabel, {
+      variant: opts.tone === 'danger' ? 'danger' : 'primary',
+      onClick: () => finish(true),
+    });
+
+    const dialog = el(
+      'dialog',
+      { class: 'dialog' },
+      el(
+        'div',
+        { class: 'dialog-card' },
+        el('h2', { class: 'dialog-title' }, opts.title),
+        el('p', { class: 'dialog-text' }, opts.message),
+        el('div', { class: 'dialog-actions' }, cancel, confirm),
+      ),
+    );
+    dialog.addEventListener('close', () => {
+      finish(false);
+      dialog.remove();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) finish(false);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    (opts.tone === 'danger' ? cancel : confirm).focus();
+  });
+}
