@@ -609,46 +609,67 @@
     }
 
     .dock {
-      --fab-center-y: 12px;
+      --fab-center-y: 8px;
       --dock-inset: 12px;
       --dock-max: 28rem;
+      --dock-notch-w: 104px;
+      --dock-edge: rgb(255 255 255 / 0.06);
       position: fixed;
       inset-inline: max(var(--dock-inset), calc(50% - var(--dock-max) / 2));
       bottom: calc(var(--dock-inset) + env(safe-area-inset-bottom));
       z-index: 30;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
       align-items: center;
-      min-height: var(--dock-h);
-      padding: 8px 12px;
+      height: var(--dock-h);
       color: var(--nav-fg);
     }
 
-    /* Background layer: a floating pill with a rounded notch concentric with the +. */
-    .dock::before {
-      content: '';
+    /* Floating pill: two rounded halves joined by a centre notch. */
+    .dock-bg {
       position: absolute;
       inset: 0;
       z-index: 0;
-      background: var(--nav-bg);
-      border-radius: 28px;
-      -webkit-mask-image: radial-gradient(
-        circle 36px at 50% var(--fab-center-y),
-        transparent 97%,
-        #000 100%
-      );
-      mask-image: radial-gradient(
-        circle 36px at 50% var(--fab-center-y),
-        transparent 97%,
-        #000 100%
-      );
+      display: flex;
       pointer-events: none;
+    }
+
+    .dock-bg-side {
+      flex: 1;
+      background: var(--nav-bg);
+      border: 1px solid var(--dock-edge);
+    }
+
+    .dock-bg-side.is-left {
+      border-right: 0;
+      border-radius: 999px 0 0 999px;
+    }
+
+    .dock-bg-side.is-right {
+      border-left: 0;
+      border-radius: 0 999px 999px 0;
+    }
+
+    .dock-bg-notch {
+      flex: none;
+      width: var(--dock-notch-w);
+      height: 100%;
+      overflow: visible;
+    }
+
+    .dock-bg-fill {
+      fill: var(--nav-bg);
+    }
+
+    .dock-bg-edge {
+      fill: none;
+      stroke: var(--dock-edge);
     }
 
     .dock-item {
       position: relative;
       z-index: 1;
       display: flex;
+      flex: 1;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -673,6 +694,14 @@
 
     .dock-item[aria-current='page'] {
       color: var(--nav-active-fg);
+    }
+
+    .dock-slot {
+      position: relative;
+      z-index: 2;
+      flex: none;
+      width: var(--dock-notch-w);
+      height: 100%;
     }
 
     .dock-new {

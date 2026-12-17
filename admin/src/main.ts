@@ -308,11 +308,25 @@ function renderShell(): void {
     icon('plus'),
   );
 
+  // Pill halves joined by an SVG notch: 34px bowl concentric with the 56px
+  // gold button, plus concave shoulder fillets where the bowl meets the edge.
+  const dockBg = el('span', { class: 'dock-bg', 'aria-hidden': 'true' });
+  dockBg.innerHTML = `
+    <span class="dock-bg-side is-left"></span>
+    <svg class="dock-bg-notch" viewBox="0 0 104 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="dock-bg-fill" d="M-1 0.5 H6 C13 0.5 18 3 18 8 A34 34 0 0 0 86 8 C86 3 91 0.5 98 0.5 H105 V64 H-1 Z"></path>
+      <path class="dock-bg-edge" d="M-1 0.5 H6 C13 0.5 18 3 18 8 A34 34 0 0 0 86 8 C86 3 91 0.5 98 0.5 H105" stroke-width="1"></path>
+      <path class="dock-bg-edge" d="M-1 63.5 H105" stroke-width="1"></path>
+    </svg>
+    <span class="dock-bg-side is-right"></span>
+  `;
+
   const dock = el(
     'nav',
     { class: 'dock', 'aria-label': 'Primary' },
+    dockBg,
     dockItem('links', 'Links', 'link'),
-    newDockBtn,
+    el('span', { class: 'dock-slot' }, newDockBtn),
     dockItem('people', 'People', 'people'),
   );
 
