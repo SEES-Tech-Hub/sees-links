@@ -628,10 +628,11 @@
     }
 
     .sheet-dialog {
-      inset: auto 12px var(--keyboard-inset, 0px) 12px;
+      inset: auto 0 var(--keyboard-inset, 0px) 0;
       width: auto;
       max-width: none;
       margin: 0;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     }
 
     .sheet-dialog[open] {
@@ -669,7 +670,7 @@
     }
 
     .menu {
-      inset-inline: max(12px, calc(50% - 14rem));
+      inset-inline: 0;
       top: auto;
       bottom: 0;
       width: auto;
