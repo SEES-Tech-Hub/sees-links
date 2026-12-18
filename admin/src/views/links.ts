@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
-import { formatDate, fullUrl, pluralize, shortUrl, timeAgo } from '../format';
+import { formatCount, formatDate, fullUrl, pluralize, shortUrl, timeAgo } from '../format';
 import type { IconName } from '../icons';
 import type { Link } from '../types';
 import {
@@ -27,13 +27,14 @@ const FALLBACK_MESSAGES: Record<string, string> = {
   invalid_slug: 'Custom slugs use lowercase letters, numbers and dashes (1–64 characters).',
   reserved_slug: 'That slug is reserved. Try another one.',
   invalid_target:
-    "The destination must start with http:// or https:// and can't point back to go.seesunilag.com.",
+    "The destination must start with http:// or https://, be 2,048 characters or fewer, and can't point back to go.seesunilag.com.",
   slug_taken: 'That slug is taken. Try another one.',
   not_found: "That link doesn't exist anymore. Refresh the list.",
 };
 
 const TABLE_QUERY = '(min-width: 1230px)';
 const SHEET_QUERY = '(max-width: 900px)';
+const PAGE_SIZE = 50;
 
 function isSheetViewport(): boolean {
   return window.matchMedia(SHEET_QUERY).matches;
@@ -66,6 +67,7 @@ function targetNode(target: string, className: string): HTMLElement {
 export function mountLinks(container: HTMLElement): LinksController {
   let links: Link[] = [];
   let query = '';
+  let visibleCount = PAGE_SIZE;
   let loadToken = 0;
   let debounceTimer: number | undefined;
   let flashSlug: string | null = null;
@@ -111,6 +113,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     placeholder: 'https://forms.gle/…',
     autocomplete: 'off',
     spellcheck: 'false',
+    maxlength: '2048',
   });
   const previewSlug = el('span', { class: 'preview-slug is-random' }, 'random');
   const preview = el(
@@ -338,6 +341,7 @@ export function mountLinks(container: HTMLElement): LinksController {
       const data = await api.listLinks(query.trim() || undefined);
       if (token !== loadToken) return;
       links = data;
+      visibleCount = PAGE_SIZE;
       renderList();
       updateSub();
     } catch (error) {
@@ -358,7 +362,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     const base = q
       ? `${pluralize(links.length, 'link')} matching “${q}”`
       : pluralize(links.length, 'link');
-    sub.textContent = disabled > 0 ? `${base} · ${disabled} disabled` : base;
+    sub.textContent = disabled > 0 ? `${base} · ${formatCount(disabled)} disabled` : base;
   }
 
   function replaceLink(updated: Link): void {
@@ -454,15 +458,51 @@ export function mountLinks(container: HTMLElement): LinksController {
       return;
     }
 
+    const visible = links.slice(0, visibleCount);
     if (desktopQuery.matches) {
       list.classList.add('is-table');
-      list.append(renderTable(flash));
+      list.append(renderTable(flash, visible));
     } else {
       list.classList.add('is-cards');
-      for (const link of links) {
+      for (const link of visible) {
         list.append(renderLinkCard(link, link.slug === flash));
       }
     }
+    const more = renderMore();
+    if (more) list.append(more);
+  }
+
+  function renderMore(): HTMLElement | null {
+    if (links.length <= PAGE_SIZE) return null;
+    const shown = Math.min(visibleCount, links.length);
+    const allShown = shown >= links.length;
+    const step = Math.min(PAGE_SIZE, links.length - shown);
+    const footer = el(
+      'div',
+      { class: 'list-more' },
+      el(
+        'p',
+        { class: 'list-more-text', role: 'status', tabindex: '-1' },
+        allShown
+          ? `All ${formatCount(links.length)} shown`
+          : `Showing ${formatCount(shown)} of ${formatCount(links.length)}`,
+      ),
+    );
+    if (!allShown) {
+      footer.append(
+        button(`Load ${formatCount(step)} more`, {
+          variant: 'ghost',
+          onClick: () => {
+            visibleCount = Math.min(links.length, visibleCount + PAGE_SIZE);
+            renderList();
+            const next = list.querySelector<HTMLButtonElement>('.list-more .btn');
+            const status = list.querySelector<HTMLElement>('.list-more-text');
+            (next ?? status)?.focus({ preventScroll: true });
+          },
+        }),
+      );
+    }
+    return footer;
   }
 
   function renderTableHead(): HTMLTableSectionElement {
@@ -608,7 +648,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     }
   }
 
-  function renderTable(flash: string | null): HTMLElement {
+  function renderTable(flash: string | null, visible: Link[]): HTMLElement {
     const table = el(
       'table',
       { class: 'links-table' },
@@ -616,7 +656,7 @@ export function mountLinks(container: HTMLElement): LinksController {
       el(
         'tbody',
         {},
-        ...links.map((link) => renderTableRow(link, link.slug === flash)),
+        ...visible.map((link) => renderTableRow(link, link.slug === flash)),
       ),
     );
     return el('div', { class: 'table-wrap' }, table);
@@ -643,7 +683,11 @@ export function mountLinks(container: HTMLElement): LinksController {
         ),
       ),
       el('td', { class: 'col-target' }, targetNode(link.target, 'cell-target mono')),
-      el('td', { class: 'col-clicks' }, el('span', { class: 'clicks-num' }, String(link.clicks))),
+      el(
+        'td',
+        { class: 'col-clicks' },
+        el('span', { class: 'clicks-num' }, formatCount(link.clicks)),
+      ),
       el(
         'td',
         { class: 'col-last' },
@@ -680,7 +724,7 @@ export function mountLinks(container: HTMLElement): LinksController {
         'div',
         { class: 'meta-item' },
         el('dt', {}, 'Clicks'),
-        el('dd', { class: 'meta-strong' }, String(link.clicks)),
+        el('dd', { class: 'meta-strong' }, formatCount(link.clicks)),
       ),
       el(
         'div',
@@ -889,6 +933,7 @@ export function mountLinks(container: HTMLElement): LinksController {
       placeholder: 'https://…',
       autocomplete: 'off',
       spellcheck: 'false',
+      maxlength: '2048',
     });
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
     const save = button('Save changes', { variant: 'primary', type: 'submit' });

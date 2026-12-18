@@ -1,6 +1,6 @@
 import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
-import { formatDate, pluralize } from '../format';
+import { formatCount, formatDate, pluralize } from '../format';
 import type { Me, Person } from '../types';
 import {
   avatar,
@@ -16,8 +16,10 @@ export interface PeopleController {
   reload(): void;
 }
 
+const PAGE_SIZE = 50;
+
 const FALLBACK_MESSAGES: Record<string, string> = {
-  invalid_email: "That doesn't look like a valid email address.",
+  invalid_email: "Enter a valid email address (254 characters max).",
   already_has_access: 'That email already has access.',
   forbidden: 'Only the owner can change access.',
   cannot_remove_owner: "The owner can't be removed.",
@@ -35,6 +37,7 @@ function friendlyError(error: unknown): string {
 export function mountPeople(container: HTMLElement, me: Me): PeopleController {
   const isOwner = me.role === 'owner';
   let people: Person[] = [];
+  let visibleCount = PAGE_SIZE;
   let loadToken = 0;
 
   const sub = el('p', { class: 'view-sub' }, 'Loading people…');
@@ -61,6 +64,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
     placeholder: 'name@seesunilag.com',
     autocomplete: 'off',
     spellcheck: 'false',
+    maxlength: '254',
   });
   const addSubmit = button('Add person', { variant: 'primary', type: 'submit', icon: 'plus' });
   const addError = el('p', { class: 'form-error', role: 'alert', hidden: true });
@@ -159,6 +163,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       const data = await api.listPeople();
       if (token !== loadToken) return;
       people = data;
+      visibleCount = PAGE_SIZE;
       renderList();
       updateSub();
     } catch (error) {
@@ -235,9 +240,44 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       return a.role === 'owner' ? -1 : 1;
     });
     list.classList.toggle('is-grouped', sorted.length > 0);
-    for (const person of sorted) {
+    for (const person of sorted.slice(0, visibleCount)) {
       list.append(renderPerson(person));
     }
+    const more = renderMore(sorted.length);
+    if (more) list.append(more);
+  }
+
+  function renderMore(total: number): HTMLElement | null {
+    if (total <= PAGE_SIZE) return null;
+    const shown = Math.min(visibleCount, total);
+    const allShown = shown >= total;
+    const step = Math.min(PAGE_SIZE, total - shown);
+    const footer = el(
+      'div',
+      { class: 'list-more' },
+      el(
+        'p',
+        { class: 'list-more-text', role: 'status', tabindex: '-1' },
+        allShown
+          ? `All ${formatCount(total)} people shown`
+          : `Showing ${formatCount(shown)} of ${formatCount(total)} people`,
+      ),
+    );
+    if (!allShown) {
+      footer.append(
+        button(`Load ${formatCount(step)} more`, {
+          variant: 'ghost',
+          onClick: () => {
+            visibleCount = Math.min(total, visibleCount + PAGE_SIZE);
+            renderList();
+            const next = list.querySelector<HTMLButtonElement>('.list-more .btn');
+            const status = list.querySelector<HTMLElement>('.list-more-text');
+            (next ?? status)?.focus({ preventScroll: true });
+          },
+        }),
+      );
+    }
+    return footer;
   }
 
   function renderPerson(person: Person): HTMLElement {

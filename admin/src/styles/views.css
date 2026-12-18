@@ -22,6 +22,7 @@
     margin-top: 4px;
     color: var(--muted-foreground);
     font-size: 0.875rem;
+    overflow-wrap: anywhere;
   }
 
   .toolbar {
@@ -81,10 +82,9 @@
 
   .edit-slug {
     margin-top: 4px;
-    overflow: hidden;
     font-size: 0.8125rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- Links list ---------- */
@@ -114,7 +114,8 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    overflow: hidden;
+    overflow-x: auto;
+    contain: paint;
   }
 
   .links-table {
@@ -147,15 +148,19 @@
   }
 
   .links-table th.col-link {
-    width: 12.5rem;
+    width: 10.5rem;
+  }
+
+  .links-table th.col-target {
+    width: 6.5rem;
   }
 
   .links-table th.col-clicks {
-    width: 3.75rem;
+    width: 5.5rem;
   }
 
   .links-table th.col-last {
-    width: 6.5rem;
+    width: 7.5rem;
   }
 
   .links-table th.col-creator {
@@ -163,7 +168,7 @@
   }
 
   .links-table th.col-status {
-    width: 5.75rem;
+    width: 6rem;
   }
 
   .links-table th.col-actions {
@@ -242,6 +247,7 @@
     color: var(--green-800);
     font-size: 0.9375rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .last-click {
@@ -408,9 +414,9 @@
   }
 
   .link-meta {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: 8px 20px;
     padding-top: 10px;
     border-top: 1px dashed var(--border);
@@ -419,12 +425,14 @@
   .meta-item {
     display: flex;
     flex-direction: column;
+    flex: 0 1 auto;
     gap: 1px;
     min-width: 0;
   }
 
   .meta-creator {
     align-items: flex-end;
+    margin-left: auto;
     min-width: 0;
   }
 
@@ -467,6 +475,28 @@
     flex: 1 1 auto;
   }
 
+  .list-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0 4px;
+  }
+
+  .link-list.is-cards > .list-more {
+    grid-column: 1 / -1;
+  }
+
+  .list-more-text {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+
+  .people-list.is-grouped > .list-more {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+  }
+
   /* ---------- Empty / error states ---------- */
   .state-card {
     display: flex;
@@ -486,6 +516,7 @@
     max-width: 34ch;
     color: var(--muted-foreground);
     font-size: 0.9375rem;
+    overflow-wrap: anywhere;
   }
 
   .state-card .btn {
@@ -513,6 +544,10 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .qr-head > div {
+    min-width: 0;
   }
 
   .qr-wrap {
@@ -567,6 +602,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    container-type: inline-size;
     transition: opacity var(--transition);
   }
 
@@ -655,7 +691,7 @@
     .person-card {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
+      align-items: start;
       column-gap: 12px;
       row-gap: 8px;
     }
@@ -676,6 +712,40 @@
     .person-card > .btn {
       grid-row: 2;
       grid-column: 2 / -1;
+      justify-self: start;
+    }
+  }
+
+  /* When the list itself is narrow (320px, or large text at 375px), give the
+     email the full width and put the badge/action beneath it. */
+  @container (max-width: 20rem) {
+    .person-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        'avatar info'
+        '. badge'
+        '. action';
+      align-items: start;
+      column-gap: 12px;
+      row-gap: 8px;
+    }
+
+    .person-card .avatar {
+      grid-area: avatar;
+    }
+
+    .person-info {
+      grid-area: info;
+    }
+
+    .person-card .badge {
+      grid-area: badge;
+      justify-self: start;
+    }
+
+    .person-card > .btn {
+      grid-area: action;
       justify-self: start;
     }
   }

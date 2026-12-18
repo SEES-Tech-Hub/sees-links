@@ -13,6 +13,8 @@ import type { Api } from './api';
 const RESERVED = new Set(['admin', 'api', 'assets', 'favicon.ico', 'robots.txt']);
 const OWNER_EMAIL = 'owner@seesunilag.com';
 const ADMIN_EMAIL = 'admin@seesunilag.com';
+const TARGET_MAX = 2048;
+const EMAIL_MAX = 254;
 
 let role: Role = 'owner';
 const people = new Map<string, Person>();
@@ -122,6 +124,13 @@ function validateCustomSlug(slug: string): void {
 
 function validateTarget(target: string): void {
   const value = target.trim();
+  if (value.length > TARGET_MAX) {
+    fail(
+      400,
+      'invalid_target',
+      `The destination must be ${TARGET_MAX.toLocaleString('en-GB')} characters or fewer.`,
+    );
+  }
   let url: URL;
   try {
     url = new URL(value);
@@ -256,6 +265,9 @@ export const mockApi: Api = {
     const me = currentMe();
     if (me.role !== 'owner') fail(403, 'forbidden', 'Only the owner can add or remove people.');
     const email = rawEmail.trim().toLowerCase();
+    if (email.length > EMAIL_MAX) {
+      fail(400, 'invalid_email', `Email addresses must be ${EMAIL_MAX} characters or fewer.`);
+    }
     if (!isEmail(email)) {
       fail(400, 'invalid_email', "That doesn't look like a valid email address.");
     }

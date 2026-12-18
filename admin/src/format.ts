@@ -16,6 +16,11 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
 });
+const countFmt = new Intl.NumberFormat("en-GB");
+
+export function formatCount(value: number): string {
+  return countFmt.format(value);
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -47,5 +52,5 @@ export function pluralize(
   one: string,
   many = `${one}s`,
 ): string {
-  return `${count} ${count === 1 ? one : many}`;
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
