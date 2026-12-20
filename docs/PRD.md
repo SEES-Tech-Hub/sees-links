@@ -2,7 +2,7 @@
 
 **Product:** go.seesunilag.com, the SEES link shortener
 **Owner:** Tayo (STH Technical Lead)
-**Team:** Nation, Blossom, Udeme. Roles are in [PLAN.md](PLAN.md).
+**Team:** Gebrehiwot, Blossom, Udeme. Roles are in [PLAN.md](PLAN.md).
 **Status:** approved for build, December 2026
 
 ## 1. Problem

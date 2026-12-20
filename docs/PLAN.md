@@ -11,7 +11,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 | Person | GitHub | Role |
 |---|---|---|
 | **Tayo** | @davistar21 | Build owner: Cloudflare, final review, merge, deploy |
-| **Nation** | @NATION-eng | Platform lead: repo, tooling, CI, auth and access management, first reviewer |
+| **Gebrehiwot** | @gebrehiwot | Platform lead: repo, tooling, CI, auth and access management, first reviewer |
 | **Blossom** | @daisy4blossom-wq | Backend: database, redirect, links API |
 | **Udeme** | @idighekere | Frontend: admin UI (links and People), 404 page, mobile |
 
@@ -24,9 +24,9 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 - Being the **owner**: the only person who can add or remove people with access (PRD P1–P6). At launch, Tayo is the only person with access.
 
 **Cloudflare tasks (about 30 minutes in total):**
-1. Create the D1 database `sees-links` and give Nation its `database_id` for `wrangler.toml`.
+1. Create the D1 database `sees-links` and give Gebrehiwot its `database_id` for `wrangler.toml`.
 2. Zero Trust → Access → create a self-hosted application covering `go.seesunilag.com/admin*` and `go.seesunilag.com/api/*`, with one-time PIN login. Give it **one Allow policy with your email only**. From then on, the app manages that policy's email list (the People screen), so you never edit it by hand again.
-3. Collect these for `wrangler.toml` `[vars]` and send them to Nation. None of them is a secret:
+3. Collect these for `wrangler.toml` `[vars]` and send them to Gebrehiwot. None of them is a secret:
    - the **AUD tag**
    - the **team domain** (`<team>.cloudflareaccess.com`)
    - the **account id**
@@ -42,7 +42,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 
 **Done when:** the site is live on `go.seesunilag.com` and the launch links are seeded.
 
-### Nation — platform lead
+### Gebrehiwot — platform lead
 
 **Mission:** make it so that Blossom and Udeme only have to think about their features. They should never have to fight tooling.
 
@@ -85,8 +85,8 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 5. **A `pnpm run deploy` script for Tayo:** `wrangler d1 migrations apply sees-links --remote && wrangler deploy`.
 
 **Also:**
-- **First reviewer on every PR from Blossom and Udeme.** Nation reviews first and Tayo approves after.
-- Owns integration day: when the backend and frontend meet, Nation makes them work together.
+- **First reviewer on every PR from Blossom and Udeme.** Gebrehiwot reviews first and Tayo approves after.
+- Owns integration day: when the backend and frontend meet, Gebrehiwot makes them work together.
 
 **Done when:** `pnpm dev` works for everyone, CI is green and required, `/api/*` rejects anyone who isn't the owner or on the People list, and adding or removing someone updates the Access policy.
 
@@ -123,7 +123,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
      - the click count goes up
 3. **Links API PR:**
    - `GET /api/links?q=`, `POST /api/links` and `PATCH /api/links/:slug`, exactly as in §3.
-   - `created_by` comes from the email Nation's middleware provides. It is never taken from the request body.
+   - `created_by` comes from the email Gebrehiwot's middleware provides. It is never taken from the request body.
    - No slug in the body → `randomSlug()`, retried until it's neither taken nor reserved (`assets` is 6 letters).
    - A custom slug goes through `normalizeCustomSlug` first.
    - Tests for every status code in §3.
@@ -181,22 +181,22 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 ```
 sees-links/
 ├── src/
-│   ├── index.ts          # Nation: Hono app, route wiring
-│   ├── auth.ts           # Nation: Access JWT + People check
+│   ├── index.ts          # Gebrehiwot: Hono app, route wiring
+│   ├── auth.ts           # Gebrehiwot: Access JWT + People check
 │   ├── redirect.ts       # Blossom
 │   ├── api/links.ts      # Blossom
-│   ├── api/people.ts     # Nation
+│   ├── api/people.ts     # Gebrehiwot
 │   └── lib/
 │       ├── slug.ts       # Blossom
-│       └── access-sync.ts# Nation
-├── migrations/           # 0001 Blossom, 0002 Nation
+│       └── access-sync.ts# Gebrehiwot
+├── migrations/           # 0001 Blossom, 0002 Gebrehiwot
 ├── admin/                # Udeme: Vite app, built into static assets
 ├── public/404.html       # Udeme
 ├── test/                 # everyone, next to what they own
-├── wrangler.toml         # Nation (Tayo supplies the ids)
+├── wrangler.toml         # Gebrehiwot (Tayo supplies the ids)
 ├── .github/
 │   ├── CODEOWNERS
-│   └── workflows/ci.yml  # Nation
+│   └── workflows/ci.yml  # Gebrehiwot
 └── docs/                 # PRD.md, PLAN.md
 ```
 
@@ -204,7 +204,7 @@ sees-links/
 
 ## 3. Contract (backend ↔ frontend)
 
-This is the agreement between the backend (Blossom, Nation) and the frontend (Udeme). **Changing it needs a PR that both sides approve.**
+This is the agreement between the backend (Blossom, Gebrehiwot) and the frontend (Udeme). **Changing it needs a PR that both sides approve.**
 
 ### Schema
 
@@ -297,7 +297,7 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
   - Keep them small, one deliverable each.
   - The description says what it does and how to test it locally.
   - CI must be green.
-  - Nation reviews first, then Tayo approves and merges.
+  - Gebrehiwot reviews first, then Tayo approves and merges.
 - **Stuck for more than an hour?** Say so in the WhatsApp group. Don't sit on it.
 - **Cloudflare:** nobody needs it. If something seems to need the dashboard, ask Tayo.
 - **Secrets:** the only two (`CF_API_TOKEN` and `OWNER_EMAIL`) live in Cloudflare and are set by Tayo. Locally, `.dev.vars` holds fake values and is git-ignored.
@@ -306,7 +306,7 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
 
 ## 5. Schedule
 
-| Day | Tayo | Nation | Blossom | Udeme |
+| Day | Tayo | Gebrehiwot | Blossom | Udeme |
 |---|---|---|---|---|
 | **Wed 16 Dec** | Kickoff message; make sure all invites are accepted | **Scaffold PR merged by tonight** | Migration + `slug.ts` with tests | UI on mock: list + create |
 | **Thu 17 Dec** | Review and merge | Auth middleware + People check + `/api/me` | Redirect + click counting | Search + edit + disable |
