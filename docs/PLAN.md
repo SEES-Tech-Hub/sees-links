@@ -2,7 +2,7 @@
 
 What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **who owns what** and **when**.
 
-**Launch target: Sunday 20 December 2026.**
+**Launch target: Thursday 24 December 2026.** (Rescheduled on 20 Dec, after Gebrehiwot replaced Nation.)
 
 ---
 
@@ -306,15 +306,21 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
 
 ## 5. Schedule
 
+Rescheduled on Sun 20 Dec. **Where we are:**
+- **Frontend:** done. Udeme's #9 holds the whole admin UI, People screen, 404 page and sign-out, and is waiting on Tayo's final check.
+- **Backend:** not started. Gebrehiwot joined on 20 Dec, and Blossom hasn't pushed yet.
+
 | Day | Tayo | Gebrehiwot | Blossom | Udeme |
 |---|---|---|---|---|
-| **Wed 16 Dec** | Kickoff message; make sure all invites are accepted | **Scaffold PR merged by tonight** | Migration + `slug.ts` with tests | UI on mock: list + create |
-| **Thu 17 Dec** | Review and merge | Auth middleware + People check + `/api/me` | Redirect + click counting | Search + edit + disable |
-| **Fri 18 Dec** | Cloudflare tasks 1–5: D1, Access app, API token, secrets, login page; send the ids | People API + Access sync; CI required on `main`; deploy script | Links API (GET/POST/PATCH) | Copy + QR + People screen + 404 page |
-| **Sat 19 Dec** | First deploy to `go.seesunilag.com` | Integration: frontend + backend together | Fix integration bugs | Switch to the real API; mobile pass |
-| **Sun 20 Dec** | **Launch.** Seed the first links; add the first admins from the People screen | Smoke test in production | Smoke test in production | Smoke test on a phone |
+| **Sun 20 Dec** | Kickoff with Gebrehiwot; check and merge #9; **Cloudflare tasks 1–5** (D1, Access app, API token, secrets, login page) and send the ids | Accept the invite; read PRD + PLAN; start the scaffold around Udeme's existing `admin/` (pnpm workspace, don't replace it) | Migration + `slug.ts` with tests. It's plain TypeScript, so it doesn't need the scaffold. | Write the `VITE_API=real` checklist: every call the UI makes and the response it expects |
+| **Mon 21 Dec** | Review and merge the scaffold | **Scaffold PR merged by tonight**, with the real ids from Tayo in `wrangler.toml` | Rebase onto the scaffold; redirect + click counting | Review Blossom's and Gebrehiwot's PRs from the frontend side |
+| **Tue 22 Dec** | Review and merge | Auth middleware + People check + `/api/me`; CI required on `main` | Links API (GET/POST/PATCH) | Switch to the real API as each endpoint lands; fix mismatches |
+| **Wed 23 Dec** | Review and merge; **first deploy** to `go.seesunilag.com` and add the custom domain | People API + Access sync; deploy script | Fix integration bugs | Full pass against the real local API on a phone |
+| **Thu 24 Dec** | **Launch.** Run the launch checklist; seed the first links; add the first admins from the People screen | Smoke test in production | Smoke test in production | Smoke test on a phone |
 
-**If time runs short, cut in this order:** the QR code, then search. Nothing else gets cut. That includes the People screen, because without it nobody but Tayo can get in.
+**The critical path is Gebrehiwot's scaffold on Monday.** Blossom's routes and the first deploy both depend on it. If it isn't merged by Monday night, tell Tayo that day; don't wait.
+
+**If it slips:** the frontend is finished, so cutting UI features no longer saves time. If Wednesday's deploy doesn't happen, launch moves to **Sun 27 Dec** and nothing gets cut. The People screen and the Access sync stay in either way, because without them nobody but Tayo can get in.
 
 ---
 
