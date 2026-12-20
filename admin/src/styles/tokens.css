@@ -1,0 +1,80 @@
+@layer reset, base, layout, components, views;
+
+:root {
+  color-scheme: light;
+
+  /* Brand (from the SEES Tech Hub site CSS) */
+  --green-900: #01221a;
+  --green-800: #013f31;
+  --green-700: #025c48;
+  --green-600: #1e7a57;
+  --mint: #8ff0d6;
+  --gold: #ffb703;
+  --cream: #fff8ed;
+
+  /* Surfaces */
+  --background: #faf9f6;
+  --card: #ffffff;
+  --foreground: #01120f;
+  --muted: #f2f4f3;
+  --muted-foreground: #5f6f6a;
+  --border: #e4e8e6;
+  --border-strong: #cfd6d3;
+
+  /* Actions */
+  --primary: #013f31;
+  --primary-hover: #025c48;
+  --primary-foreground: #ffffff;
+  --accent: #ffb703;
+  --accent-foreground: #01120f;
+  --destructive: #c40014;
+  --destructive-hover: #a30011;
+  --destructive-foreground: #ffffff;
+  --success: #1e7a57;
+  --ring: #1e7a57;
+  --danger-bg: #fdf1f1;
+  --danger-border: #f5c6c9;
+  --danger-text: #8f0d18;
+
+  /* Dark floating navigation */
+  --nav-bg: #01221a;
+  --nav-fg: #ffffff;
+  --nav-fg-muted: rgb(255 255 255 / 0.62);
+  --nav-hover-bg: rgb(255 255 255 / 0.06);
+  --nav-active-bg: rgb(255 255 255 / 0.1);
+  --nav-active-fg: #8ff0d6;
+  --nav-border: rgb(255 255 255 / 0.08);
+
+  /* Shape */
+  --radius-sm: 0.5rem;
+  --radius: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.75rem;
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 3rem;
+
+  /* Layout */
+  --rail-w: 20rem;
+  --rail-w-collapsed: 5.25rem;
+  --dock-h: 4rem;
+
+  /* Type */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  /* No elevation: surfaces rely on borders, spacing and colour. */
+
+  --transition: 160ms ease;
+}

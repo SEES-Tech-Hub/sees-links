@@ -144,6 +144,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
    - A mock in `admin/src/mock.ts` that matches §3 exactly.
    - **List view** with: slug, target (truncated), clicks, last clicked, created by, and an enabled/disabled badge. Newest first.
    - A **search box** that filters by slug or target.
+   - Long Links and People lists render 50 rows at a time with a **Load more** button (client-side); a new search or reload starts again at the first page.
    - A **create form** with an optional slug and a required target. Show each API error from §3 as a readable message (for example, "That slug is taken").
    - A **header** showing the signed-in email and role from `/api/me`.
    - Make it obvious the slug field is optional: placeholder "leave blank for a random one". Show a live preview of `go.seesunilag.com/<slug>`.
@@ -213,7 +214,7 @@ This is the agreement between the backend (Blossom, Gebrehiwot) and the frontend
 ```sql
 create table links (
   slug        text primary key,                      -- custom: [a-z0-9-] 1–64 · random: [A-Za-z]{6} · case-sensitive
-  target      text not null,                         -- http(s) only
+  target      text not null,                         -- http(s) only, max 2048 characters
   created_by  text not null,                         -- email from the Access token
   created_at  text not null default (datetime('now')),
   updated_at  text not null default (datetime('now')),
@@ -227,7 +228,7 @@ create table links (
 
 ```sql
 create table people (
-  email     text primary key collate nocase,
+  email     text primary key collate nocase,        -- max 254 characters
   added_by  text not null,
   added_at  text not null default (datetime('now'))
 );
