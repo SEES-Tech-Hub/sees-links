@@ -1,0 +1,7 @@
+packages:
+  - admin
+
+# These two download their native binary in an install script.
+allowBuilds:
+  esbuild: true
+  workerd: true

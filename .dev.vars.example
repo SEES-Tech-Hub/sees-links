@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local development. Fake values only.
+OWNER_EMAIL=owner@example.com
+# Who you are signed in as locally. There is no Cloudflare login in local dev.
+DEV_USER_EMAIL=owner@example.com
+# Leave empty locally: changes to the People list are then only logged.
+CF_API_TOKEN=
