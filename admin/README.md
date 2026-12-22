@@ -104,10 +104,9 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 
 ### Package layout
 
-`admin/package.json` and `admin/pnpm-lock.yaml` exist because the root scaffold had
-not landed when this was built. Dependencies (`vite`, `typescript`, `qrcode`,
-`@types/qrcode`) can be merged into a root workspace later. Scripts should keep
-serving `admin/` as the Vite root with `base: './'`.
+`admin/` is a pnpm workspace package. The lockfile is at the repo root, so run
+`pnpm install` there. The root `pnpm build` builds this package and copies it to
+`dist/admin`, which the Worker serves at `/admin/`.
 
 ### Validation
 

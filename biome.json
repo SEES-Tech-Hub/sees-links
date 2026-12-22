@@ -1,0 +1,5 @@
+{
+  "files": { "includes": ["src/**", "test/**", "scripts/**", "*.ts"] },
+  "formatter": { "enabled": false },
+  "linter": { "enabled": true }
+}
