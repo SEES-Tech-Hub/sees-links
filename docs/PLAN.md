@@ -24,9 +24,9 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 - Being the **owner**: the only person who can add or remove people with access (PRD P1–P6). At launch, Tayo is the only person with access.
 
 **Cloudflare tasks (about 30 minutes in total):**
-1. Create the D1 database `sees-links` and give Gebrehiwot its `database_id` for `wrangler.toml`.
-2. Zero Trust → Access → create a self-hosted application covering `go.seesunilag.com/admin*` and `go.seesunilag.com/api/*`, with one-time PIN login. Give it **one Allow policy with your email only**. From then on, the app manages that policy's email list (the People screen), so you never edit it by hand again.
-3. Collect these for `wrangler.toml` `[vars]` and send them to Gebrehiwot. None of them is a secret:
+1. Create the D1 database `sees-links` and put its `database_id` in `wrangler.toml`.
+2. Zero Trust → Access → create a self-hosted application covering the paths `admin` and `api` on `go.seesunilag.com`, with one-time PIN login. Don't add a `*`: a path already covers everything under it, and `admin*` would also put the login in front of a short link like `/admin-list`. Give it **one Allow policy with your email only**. From then on, the app manages that policy's email list (the People screen), so you never edit it by hand again.
+3. Collect these for `wrangler.toml` `[vars]`. None of them is a secret:
    - the **AUD tag**
    - the **team domain** (`<team>.cloudflareaccess.com`)
    - the **account id**
@@ -38,7 +38,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 
    Both stay in Cloudflare. Never commit them or send them to anyone. Your email stays out of this public repo too.
 5. Zero Trust → Settings → Custom pages → **login page**: set the name to "SEES Links", the SEES logo and the SEES colours. This is the login form people see at `go.seesunilag.com/`.
-6. First deploy, then add the Worker custom domain `go.seesunilag.com`.
+6. First deploy, with `pnpm run deploy`. It adds the domain `go.seesunilag.com` itself, from `wrangler.toml`.
 
 **Done when:** the site is live on `go.seesunilag.com` and the launch links are seeded.
 
