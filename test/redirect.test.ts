@@ -5,7 +5,7 @@ type MockLink = {
   id: number;
   slug: string;
   target: string;
-  enabled: number;
+  disabled: number;
   clicks: number;
 };
 
@@ -66,7 +66,7 @@ describe('redirectRoutes', () => {
         id: 1,
         slug: 'kQzWbe',
         target: 'https://example.com/random',
-        enabled: 1,
+        disabled: 1,
         clicks: 0,
       },
     ]);
@@ -85,7 +85,7 @@ describe('redirectRoutes', () => {
         id: 2,
         slug: 'dinner',
         target: 'https://example.com/dinner',
-        enabled: 1,
+        disabled: 1,
         clicks: 3,
       },
     ]);
@@ -112,7 +112,7 @@ describe('redirectRoutes', () => {
         id: 3,
         slug: 'old-event',
         target: 'https://example.com/old',
-        enabled: 0,
+        disabled: 0,
         clicks: 5,
       },
     ]);
