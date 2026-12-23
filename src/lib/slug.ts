@@ -36,7 +36,8 @@ export function normalizeCustomSlug(slug: string): SlugValidationResult {
   try {
     const parsed = new URL(target);
     const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    const isNotSelf = parsed.hostname.toLowerCase() !== SELF_HOST;
+    // A trailing dot is still the same host.
+    const isNotSelf = parsed.hostname.replace(/\.$/, '') !== SELF_HOST;
     return isHttp && isNotSelf;
   } catch {
     return false;
