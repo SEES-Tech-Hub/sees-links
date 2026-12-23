@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from '../env';
+import { auditIfChanged } from '../lib/audit';
 import { randomPassword, sha256 } from '../lib/crypto';
 import { findUser, normalizeEmail, ownerEmail } from '../lib/people';
 
@@ -46,12 +47,15 @@ people.post('/', ownerOnly, async (c) => {
   if (await findUser(c.env, email)) return taken();
 
   const password = randomPassword();
-  const row = await c.env.DB.prepare(
-    `insert into people (email, password_hash, added_by) values (?, ?, ?)
-     on conflict do nothing returning email, added_by, added_at`,
-  )
-    .bind(email, await sha256(password), c.get('user').email)
-    .first<PersonRow>();
+  const actor = c.get('user').email;
+  const [added] = await c.env.DB.batch<PersonRow>([
+    c.env.DB.prepare(
+      `insert into people (email, password_hash, added_by) values (?, ?, ?)
+       on conflict do nothing returning email, added_by, added_at`,
+    ).bind(email, await sha256(password), actor),
+    auditIfChanged(c.env, actor, 'person_added', email),
+  ]);
+  const [row] = added.results;
   return row ? c.json({ ...row, role: 'admin', password }, 201) : taken();
 });
 
@@ -62,6 +66,7 @@ people.delete('/:email', ownerOnly, async (c) => {
   }
   const [removed] = await c.env.DB.batch([
     c.env.DB.prepare('delete from people where email = ?').bind(email),
+    auditIfChanged(c.env, c.get('user').email, 'person_removed', email),
     c.env.DB.prepare('delete from sessions where email = ?').bind(email),
   ]);
   if (removed.meta.changes === 0) {

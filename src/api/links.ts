@@ -1,5 +1,7 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../env';
+import { auditIfChanged } from '../lib/audit';
+import { dayStart, lastDays } from './analytics';
 import { isValidTarget, normalizeCustomSlug, RESERVED_SLUGS, randomSlug } from '../lib/slug';
 
 interface LinkRow {
@@ -14,6 +16,7 @@ interface LinkRow {
 }
 
 const BASE_URL = 'https://go.seesunilag.com';
+const RECENT_DAYS = 14;
 const COLUMNS = 'slug, target, clicks, last_click, created_by, created_at, updated_at, disabled';
 
 const toLinkJson = (row: LinkRow) => ({
@@ -58,7 +61,21 @@ links.get('/', async (c) => {
   )
     .bind(q)
     .all<LinkRow>();
-  return c.json({ links: results.map(toLinkJson) });
+  // Clicks per day for the last two weeks, for the small chart on each link.
+  const recent = await c.env.DB.prepare(
+    `select slug, strftime('%Y-%m-%d', at + 3600, 'unixepoch') as day, count(*) as clicks
+     from clicks where at >= ? group by slug, day`,
+  )
+    .bind(dayStart(RECENT_DAYS - 1))
+    .all<{ slug: string; day: string; clicks: number }>();
+  const counts = new Map(recent.results.map((r) => [`${r.slug} ${r.day}`, r.clicks]));
+  const days = lastDays(RECENT_DAYS);
+  return c.json({
+    links: results.map((row) => ({
+      ...toLinkJson(row),
+      recent: days.map((day) => counts.get(`${row.slug} ${day}`) ?? 0),
+    })),
+  });
 });
 
 links.post('/', async (c) => {
@@ -67,13 +84,17 @@ links.post('/', async (c) => {
   if (!target) return fail(c, 'invalid_target');
 
   // Returns null if the slug is already taken, even by a request made at the same moment.
-  const insert = (slug: string) =>
-    c.env.DB.prepare(
-      `insert into links (slug, target, created_by) values (?, ?, ?)
-       on conflict do nothing returning ${COLUMNS}`,
-    )
-      .bind(slug, target, c.get('user').email)
-      .first<LinkRow>();
+  const actor = c.get('user').email;
+  const insert = async (slug: string) => {
+    const [created] = await c.env.DB.batch<LinkRow>([
+      c.env.DB.prepare(
+        `insert into links (slug, target, created_by) values (?, ?, ?)
+         on conflict do nothing returning ${COLUMNS}`,
+      ).bind(slug, target, actor),
+      auditIfChanged(c.env, actor, 'link_created', slug, { target }),
+    ]);
+    return created.results[0];
+  };
 
   const custom = body?.slug ?? '';
   if (custom !== '') {
@@ -103,14 +124,29 @@ links.patch('/:slug', async (c) => {
   const target = body.target === undefined ? null : parseTarget(body.target);
   if (body.target !== undefined && !target) return fail(c, 'invalid_target');
 
-  const row = await c.env.DB.prepare(
-    `update links set
-       target = coalesce(?, target),
-       disabled = coalesce(?, disabled),
-       updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
-     where slug = ? returning ${COLUMNS}`,
-  )
-    .bind(target, body.disabled === undefined ? null : Number(body.disabled), c.req.param('slug'))
-    .first<LinkRow>();
+  const slug = c.req.param('slug');
+  const actor = c.get('user').email;
+  const disabled = body.disabled === undefined ? null : Number(body.disabled);
+  // Each entry is only written if that part of the link is really changing.
+  const [, , updated] = await c.env.DB.batch<LinkRow>([
+    c.env.DB.prepare(
+      `insert into audit_log (actor, action, target, details)
+       select ?1, 'link_edited', slug, json_object('from', target, 'to', ?2)
+       from links where slug = ?3 and target <> ?2`,
+    ).bind(actor, target, slug),
+    c.env.DB.prepare(
+      `insert into audit_log (actor, action, target)
+       select ?1, case ?2 when 1 then 'link_disabled' else 'link_enabled' end, slug
+       from links where slug = ?3 and disabled <> ?2`,
+    ).bind(actor, disabled, slug),
+    c.env.DB.prepare(
+      `update links set
+         target = coalesce(?, target),
+         disabled = coalesce(?, disabled),
+         updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+       where slug = ? returning ${COLUMNS}`,
+    ).bind(target, disabled, slug),
+  ]);
+  const [row] = updated.results;
   return row ? c.json(toLinkJson(row)) : fail(c, 'not_found');
 });

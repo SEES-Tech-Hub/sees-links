@@ -1,3 +1,4 @@
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import app from '../src/index';
 
@@ -26,3 +27,19 @@ export async function as(email: string, password: string) {
 }
 
 export const asOwner = () => as('owner@example.com', 'owner-password');
+
+export const PHONE =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36';
+
+/** Opens a short link like a person would, and waits for the click to be saved. */
+export async function open(path: string, headers: Record<string, string> = {}, method = 'GET') {
+  const ctx = createExecutionContext();
+  const init = {
+    method,
+    headers: { 'user-agent': PHONE, ...headers },
+    cf: { country: 'NG', city: 'Lagos' },
+  };
+  const res = await app.fetch(new Request(`${ORIGIN}${path}`, init as RequestInit), env, ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}

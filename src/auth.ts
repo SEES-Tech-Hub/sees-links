@@ -2,8 +2,9 @@ import { type Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv, User } from './env';
+import { audit } from './lib/audit';
 import { randomToken, sha256 } from './lib/crypto';
-import { checkPassword, findUser } from './lib/people';
+import { checkPassword, findUser, normalizeEmail } from './lib/people';
 
 const COOKIE = 'session';
 const COOKIE_OPTIONS = { prefix: 'host', path: '/', secure: true } as const;
@@ -54,12 +55,15 @@ auth.post('/login', async (c) => {
   if (!success) return c.redirect('/?error=slow_down', 303);
 
   const form = await c.req.formData().catch(() => new FormData());
-  const user = await checkPassword(
-    c.env,
-    String(form.get('email') ?? ''),
-    String(form.get('password') ?? ''),
-  );
-  if (!user) return c.redirect('/?error=wrong', 303);
+  const email = normalizeEmail(String(form.get('email') ?? ''));
+  const country = (c.req.raw.cf?.country as string | undefined) ?? null;
+  const user = await checkPassword(c.env, email, String(form.get('password') ?? ''));
+  if (!user) {
+    // People sometimes type a password in the email box, so only emails are kept.
+    const actor = /^[^\s@]+@[^\s@]+$/.test(email) ? email.slice(0, 254) : 'unknown';
+    await audit(c.env, actor, 'login_failed', null, { country }).run();
+    return c.redirect('/?error=wrong', 303);
+  }
 
   const token = randomToken();
   await c.env.DB.batch([
@@ -69,6 +73,7 @@ auth.post('/login', async (c) => {
       user.email,
       now() + SESSION_SECONDS,
     ),
+    audit(c.env, user.email, 'login', null, { country }),
   ]);
   setCookie(c, COOKIE, token, {
     ...COOKIE_OPTIONS,
