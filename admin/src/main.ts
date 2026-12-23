@@ -20,7 +20,7 @@ type Route = 'links' | 'people';
 
 const app = document.getElementById('app')!;
 const COLLAPSE_KEY = 'sees:rail-collapsed';
-const SIGN_OUT_URL = '/cdn-cgi/access/logout';
+const SIGN_OUT_URL = '/api/logout';
 
 let me: Me | null = null;
 let route: Route = 'links';

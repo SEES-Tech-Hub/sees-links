@@ -9,6 +9,7 @@ export default defineConfig({
       miniflare: {
         bindings: {
           OWNER_EMAIL: 'owner@example.com',
+          OWNER_PASSWORD: 'owner-password',
           TEST_MIGRATIONS: await readD1Migrations('./migrations'),
         },
       },

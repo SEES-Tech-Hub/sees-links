@@ -24,6 +24,11 @@ export interface Person {
   added_at: string | null;
 }
 
+/** Returned once, when someone is added. The password can't be seen again. */
+export interface NewPerson extends Person {
+  password: string;
+}
+
 export interface ApiErrorBody {
   error: string;
   message: string;

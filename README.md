@@ -15,7 +15,7 @@ cp .dev.vars.example .dev.vars
 pnpm dev
 ```
 
-Open <http://localhost:8787>. The database is a local file under `.wrangler/`, so you can't break anything real. Delete that folder to start fresh.
+Open <http://localhost:8787> and log in with `owner@example.com` and `password` (they're in `.dev.vars`). The database is a local file under `.wrangler/`, so you can't break anything real. Delete that folder to start fresh.
 
 ## Commands
 
@@ -27,7 +27,7 @@ Open <http://localhost:8787>. The database is a local file under `.wrangler/`, s
 | `pnpm check` | Everything CI runs: build, types, lint and tests. Run it before you push. |
 | `pnpm run deploy` | Tayo only. Runs the checks, updates the live database and deploys. |
 
-To run the admin UI with live reload against the real API, keep `pnpm dev` running and start `VITE_API=real pnpm dev:admin` in a second terminal. In PowerShell: `$env:VITE_API='real'; pnpm dev:admin`.
+To run the admin UI with live reload against the real API, keep `pnpm dev` running and log in at port 8787, then start `VITE_API=real pnpm dev:admin` in a second terminal. In PowerShell: `$env:VITE_API='real'; pnpm dev:admin`.
 
 ## Where things go
 
@@ -36,8 +36,8 @@ To run the admin UI with live reload against the real API, keep `pnpm dev` runni
 | `src/index.ts` | Routes |
 | `src/redirect.ts` | `/<slug>` redirects |
 | `src/api/` | The `/api/*` endpoints |
-| `src/auth.ts` | Sign-in check on `/api/*` |
+| `src/auth.ts` | Login, logout and the check on `/api/*` |
 | `migrations/` | Database changes, numbered. Never edit one that's already live; add a new one. |
 | `test/` | Tests. They run in the real Workers runtime with every migration applied. |
 | `admin/` | The admin UI, a separate Vite package |
-| `public/404.html` | The 404 page |
+| `public/` | The login and 404 pages |

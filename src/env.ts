@@ -1,20 +1,21 @@
 export type Role = 'owner' | 'admin';
 
+export interface User {
+  email: string;
+  role: Role;
+}
+
 export interface Bindings {
   DB: D1Database;
   ASSETS: Fetcher;
-  ACCESS_AUD: string;
-  ACCESS_TEAM_DOMAIN: string;
-  CF_ACCOUNT_ID: string;
-  ACCESS_APP_ID: string;
-  ACCESS_POLICY_ID: string;
-  OWNER_EMAIL: string;
-  CF_API_TOKEN?: string;
-  DEV_USER_EMAIL?: string;
+  LOGIN_LIMIT: RateLimit;
+  /** Secrets, set with `wrangler secret put`. */
+  OWNER_EMAIL?: string;
+  OWNER_PASSWORD?: string;
 }
 
-/** Hono env. `user` is set by the auth middleware on every /api/* request. */
+/** Hono env. `user` is set by requireUser on every /api/* request except login and logout. */
 export interface AppEnv {
   Bindings: Bindings;
-  Variables: { user: { email: string; role: Role } };
+  Variables: { user: User };
 }
