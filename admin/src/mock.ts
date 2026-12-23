@@ -8,7 +8,6 @@ import type { Api } from './api';
 //
 // Test hooks (mock only):
 //   - import.meta / setMockRole: preview the owner or admin experience
-//   - adding an email starting with "fail@" simulates 502 access_sync_failed
 
 const RESERVED = new Set(['admin', 'api', 'assets', 'favicon.ico', 'robots.txt']);
 const OWNER_EMAIL = 'owner@seesunilag.com';
@@ -274,14 +273,6 @@ export const mockApi: Api = {
     if (email === OWNER_EMAIL || people.has(email)) {
       fail(409, 'already_has_access', 'That email already has access.');
     }
-    // Mock-only: lets us exercise the access-sync failure path in the UI.
-    if (email.startsWith('fail@')) {
-      fail(
-        502,
-        'access_sync_failed',
-        "Couldn't update access in Cloudflare. Nothing was changed. Try again.",
-      );
-    }
     const person: Person = {
       email,
       role: 'admin',
@@ -289,7 +280,7 @@ export const mockApi: Api = {
       added_at: new Date().toISOString(),
     };
     people.set(email, person);
-    return copy(person);
+    return copy({ ...person, password: 'mock-password-01' });
   },
 
   async removePerson(rawEmail) {

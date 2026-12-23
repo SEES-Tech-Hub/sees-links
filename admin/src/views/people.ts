@@ -1,11 +1,12 @@
 import { api } from '../api';
 import { ApiError, errorMessage } from '../errors';
 import { formatCount, formatDate, pluralize } from '../format';
-import type { Me, Person } from '../types';
+import type { Me, NewPerson, Person } from '../types';
 import {
   avatar,
   button,
   confirmAction,
+  copyText,
   el,
   setButtonBusy,
   skeletonLine,
@@ -24,8 +25,51 @@ const FALLBACK_MESSAGES: Record<string, string> = {
   forbidden: 'Only the owner can change access.',
   cannot_remove_owner: "The owner can't be removed.",
   not_found: 'That person no longer has access.',
-  access_sync_failed: "Couldn't update access in Cloudflare. Nothing was changed. Try again.",
 };
+
+/** Shows a new person's login details, the only time their password is visible. */
+function showPassword(person: NewPerson): void {
+  const details = `SEES Links login\nhttps://go.seesunilag.com\nEmail: ${person.email}\nPassword: ${person.password}`;
+  const copy = button('Copy login details', {
+    variant: 'primary',
+    icon: 'copy',
+    onClick: async () => {
+      if (await copyText(details)) toast('Copied. Send it to them privately.');
+      else toast("Couldn't copy. Select the password and copy it.", 'error');
+    },
+  });
+  const dialog = el(
+    'dialog',
+    { class: 'dialog' },
+    el(
+      'div',
+      { class: 'dialog-card' },
+      el('h2', { class: 'dialog-title' }, `Added ${person.email}`),
+      el(
+        'p',
+        { class: 'dialog-text' },
+        "Send them this password. You won't see it again. If it gets lost, remove them and add them again.",
+      ),
+      el('input', {
+        class: 'input mono',
+        value: person.password,
+        readonly: true,
+        'aria-label': 'Password',
+        onfocus: (event: Event) => (event.target as HTMLInputElement).select(),
+      }),
+      el(
+        'div',
+        { class: 'dialog-actions' },
+        button('Done', { onClick: () => dialog.close() }),
+        copy,
+      ),
+    ),
+  );
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  copy.focus();
+}
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -86,7 +130,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
     el(
       'p',
       { class: 'field-help' },
-      'They sign in with a one-time code and can manage links as an admin.',
+      "You'll get a password to send them. They can manage links, but not people.",
     ),
   );
 
@@ -124,8 +168,8 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
       emailInput.disabled = true;
       try {
         const person = await api.addPerson(email);
-        toast(`Added ${person.email}`);
         addForm.reset();
+        showPassword(person);
         await load();
       } catch (error) {
         showAddError(friendlyError(error));
@@ -316,7 +360,7 @@ export function mountPeople(container: HTMLElement, me: Me): PeopleController {
     const ok = await confirmAction({
       title: `Remove ${person.email}?`,
       message:
-        "They'll be removed from the Cloudflare Access policy and won't be able to sign in again unless you add them back.",
+        "They'll be logged out and their password will stop working.",
       confirmLabel: 'Remove access',
       tone: 'danger',
     });

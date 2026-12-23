@@ -2,7 +2,7 @@
 
 **Product:** go.seesunilag.com, the SEES link shortener
 **Owner:** Tayo (STH Technical Lead)
-**Team:** Gebrehiwot, Blossom, Udeme. Roles are in [PLAN.md](PLAN.md).
+**Team:** Tayo, Blossom, Udeme. Roles are in [PLAN.md](PLAN.md).
 **Status:** approved for build, December 2026
 
 ## 1. Problem
@@ -27,8 +27,8 @@ A small set of admins manage links from an admin page. Everyone else just clicks
 | User | What they do | How they get in |
 |---|---|---|
 | **Visitor** (any SEES student, or anyone at all) | Opens a short link | No login |
-| **Owner** (Tayo) | Everything an admin can do, plus decides who has access | Owner email, one-time code login |
-| **Admin** (people the owner adds) | Creates, edits, disables and tracks links | Added on the People screen, one-time code login |
+| **Owner** (Tayo) | Everything an admin can do, plus decides who has access | Owner email, password login |
+| **Admin** (people the owner adds) | Creates, edits, disables and tracks links | Added on the People screen, password login |
 
 ## 4. Requirements
 
@@ -41,7 +41,7 @@ All of these ship at launch.
 | R1 | `GET /<slug>` sends a **302** to the link's target. It's a 302, not a 301, so browsers don't cache it and edits take effect immediately. |
 | R2 | Lookup is an **exact match first**. If nothing matches exactly, the lowercased slug is tried. Random slugs are case-sensitive: `/aBcDeF` and `/abcdef` are different links. Custom slugs (always lowercase) still work however they're typed: `/Dinner` finds `dinner`. |
 | R3 | An unknown or disabled slug shows a branded SEES 404 page with a 404 status, not a blank error. |
-| R4 | `go.seesunilag.com/` with no slug is the **admin login**. It redirects to `/admin`, where Cloudflare Access shows its SEES-branded sign-in page (email, then a one-time code). A signed-in admin goes straight to the admin page. |
+| R4 | `go.seesunilag.com/` with no slug is the **admin login page** (email and password). Someone already logged in goes straight to the admin page. |
 | R5 | Every successful redirect adds 1 to the link's click count and records the time. Counting must never slow the redirect down. |
 
 ### Managing links (admin, login required)
@@ -67,9 +67,9 @@ All of these ship at launch.
 | ID | Requirement |
 |---|---|
 | P1 | The admin page has a **People** screen listing everyone with access: email, role (owner or admin), who added them, and when. |
-| P2 | The owner can **add** someone by email. From then on, that email can sign in. |
-| P3 | The owner can **remove** someone. Their next request is refused, and they can't sign in again. |
-| P4 | The owner can't be removed, and there's always exactly one owner. The owner email is set at deploy time, not stored in the repo. |
+| P2 | The owner can **add** someone by email. The app generates their password and shows it once, for the owner to send them. |
+| P3 | The owner can **remove** someone. They're logged out at once and their password stops working. A lost password is fixed by removing and re-adding the person. |
+| P4 | The owner can't be removed, and there's always exactly one owner. The owner's email and password are Cloudflare secrets, not stored in the repo. |
 | P5 | Admins can see the People list but can't change it. |
 | P6 | At launch the only person with access is the owner (Tayo). |
 
@@ -77,10 +77,10 @@ All of these ship at launch.
 
 | ID | Requirement |
 |---|---|
-| S1 | `/admin` and `/api/*` are behind Cloudflare Access with one-time PIN login. Access only lets in emails on its policy, and the app **keeps that policy in sync** with the People list (P2, P3), so nobody edits it by hand. |
-| S2 | The Worker **also** verifies the Access token on every `/api/*` request **and** checks the email against the People list. A request without a valid token, or from someone not on the list, gets a 403. |
-| S3 | Each link records who created it (the email from the Access token). |
-| S4 | No secrets live in the repo, and contributors need no Cloudflare account or token. The one secret, a Cloudflare API token that can edit only the Access policy, is set by Tayo as a Worker secret. |
+| S1 | `/admin` and `/api/*` need a login. Sessions last 7 days, and each IP address gets 10 login tries a minute. |
+| S2 | Every request checks that the person still has access. If not, they get a 401. |
+| S3 | Each link records who created it (the logged-in email). |
+| S4 | No secrets live in the repo, and contributors need no Cloudflare account. Passwords and session cookies are only stored hashed. |
 
 ## 5. Non-functional requirements
 
@@ -112,3 +112,4 @@ All of these ship at launch.
 - **16 Dec:** `go.seesunilag.com/` is the admin login (R4).
 - **16 Dec:** at launch only the owner has access. The owner adds more people from the People screen (P1–P6).
 - **16 Dec:** random slugs are 6 mixed-case letters (A2). Custom slugs stay lowercase (A2b).
+- **23 Dec:** login is email and password, built into the app. Cloudflare Access was dropped because Zero Trust asked for payment.

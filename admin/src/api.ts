@@ -1,6 +1,6 @@
 import { ApiError } from "./errors";
 import { mockApi } from "./mock";
-import type { ApiErrorBody, Link, Me, Person } from "./types";
+import type { ApiErrorBody, Link, Me, NewPerson, Person } from "./types";
 
 export interface Api {
   me(): Promise<Me>;
@@ -11,7 +11,7 @@ export interface Api {
     patch: { target?: string; disabled?: boolean },
   ): Promise<Link>;
   listPeople(): Promise<Person[]>;
-  addPerson(email: string): Promise<Person>;
+  addPerson(email: string): Promise<NewPerson>;
   removePerson(email: string): Promise<void>;
 }
 
@@ -34,6 +34,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     );
   }
   if (res.status === 204) return undefined as T;
+  // Logged out, or removed by the owner: back to the login page.
+  if (res.status === 401) window.location.assign("/");
   let body: unknown = null;
   try {
     body = await res.json();
@@ -78,7 +80,7 @@ const realApi: Api = {
   },
 
   addPerson: (email) =>
-    request<Person>("/api/people", {
+    request<NewPerson>("/api/people", {
       method: "POST",
       body: JSON.stringify({ email }),
     }),
