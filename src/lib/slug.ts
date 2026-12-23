@@ -6,8 +6,8 @@ export const RESERVED_SLUGS = new Set([
   'robots.txt',
 ]);
 
-const SLUG_REGEX = /^[a-z0-9]{1, 64}$/;
-const ALPHABELT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const SLUG_REGEX = /^[a-z0-9-]{1,64}$/;
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const MAX_TARGET_LENGTH = 2048;
 const SELF_HOST = 'go.seesunilag.com';
 
@@ -23,6 +23,10 @@ export function normalizeCustomSlug(slug: string): SlugValidationResult {
   if (!SLUG_REGEX.test(normalized)) {
     return { ok: false, error: 'invalid_slug' };
   
+  }
+
+  if (!SLUG_REGEX.test(normalized)) {
+    return { ok: false, error: 'invalid_slug' };
   }
 
   return { ok: true, slug: normalized };
@@ -47,8 +51,6 @@ export function normalizeCustomSlug(slug: string): SlugValidationResult {
 export function randomSlug(): string {
     const array = new Uint32Array(6);
     crypto.getRandomValues(array);
-    return Array.from(array, (num) => ALPHABELT[num % ALPHABELT.length]).join('')
+    return Array.from(array, (num) => ALPHABET[num % ALPHABET.length]).join('')
 
 }
-
-
