@@ -25,7 +25,7 @@ Open <http://localhost:8787> and log in with `owner@example.com` and `password` 
 | `pnpm dev:admin` | Runs only the admin UI on port 5173, with mock data and live reload |
 | `pnpm test` | Runs the tests. Run `pnpm build` once first. |
 | `pnpm check` | Everything CI runs: build, types, lint and tests. Run it before you push. |
-| `pnpm run deploy` | Tayo only. Runs the checks, updates the live database and deploys. |
+| `pnpm run deploy` | Tayo only, and rarely needed: merging to `main` deploys by itself. |
 
 To run the admin UI with live reload against the real API, keep `pnpm dev` running and log in at port 8787, then start `VITE_API=real pnpm dev:admin` in a second terminal. In PowerShell: `$env:VITE_API='real'; pnpm dev:admin`.
 
