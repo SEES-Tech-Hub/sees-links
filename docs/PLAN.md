@@ -19,14 +19,12 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 **Responsible for:**
 - **The SEES Cloudflare account. Only Tayo has access**, and nobody else on the team needs it.
 - The project setup, CI, login and the People API.
-- Reviewing and merging every PR, and every production deploy.
+- Reviewing and merging every PR. Merging deploys it.
 - Being the **owner**: the only person who can add or remove people (PRD P1–P6). At launch, Tayo is the only person with access.
 
-**First deploy:**
-1. `pnpm wrangler login`
-2. `pnpm wrangler secret put OWNER_EMAIL`
-3. `pnpm wrangler secret put OWNER_PASSWORD`, with a long password used nowhere else
-4. `pnpm run deploy`. It also adds the domain `go.seesunilag.com`, from `wrangler.toml`.
+**Deploys:** every merge to `main` goes live by itself once the checks pass (`.github/workflows/ci.yml`). It updates the database, then deploys. The Cloudflare token is a GitHub Actions secret.
+
+**Login:** Tayo sets `OWNER_EMAIL` and `OWNER_PASSWORD` in Cloudflare, under the `sees-links` Worker's Settings → Variables and Secrets.
 
 **Done when:** the site is live on `go.seesunilag.com` and the launch links are seeded.
 
@@ -255,7 +253,7 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
   - Tayo reviews and merges.
 - **Stuck for more than an hour?** Say so in the WhatsApp group. Don't sit on it.
 - **Cloudflare:** nobody needs it. If something seems to need the dashboard, ask Tayo.
-- **Secrets:** the only two (`OWNER_EMAIL` and `OWNER_PASSWORD`) live in Cloudflare and are set by Tayo. Locally, `.dev.vars` holds fake values and is git-ignored.
+- **Secrets:** `OWNER_EMAIL` and `OWNER_PASSWORD` live in Cloudflare, and the deploy token lives in GitHub Actions. Tayo sets all of them. Locally, `.dev.vars` holds fake values and is git-ignored.
 
 ---
 
