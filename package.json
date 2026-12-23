@@ -1,0 +1,32 @@
+{
+  "name": "sees-links",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "pnpm run build && pnpm run db:migrate && wrangler dev",
+    "dev:admin": "pnpm --filter sees-links-admin dev",
+    "build": "pnpm --filter sees-links-admin build && node scripts/assemble-assets.mjs",
+    "db:migrate": "wrangler d1 migrations apply sees-links --local",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "test": "vitest run",
+    "check": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "deploy": "pnpm run check && wrangler d1 migrations apply sees-links --remote && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.2"
+  }
+}

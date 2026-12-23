@@ -1,0 +1,28 @@
+name = "sees-links"
+main = "src/index.ts"
+compatibility_date = "2026-08-01" # no newer than the runtime bundled with the test runner
+
+# go.seesunilag.com is the only address.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "go.seesunilag.com", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Every request goes through src/index.ts, so assets can never shadow a slug.
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sees-links"
+database_id = "2c59bfe3-511f-4018-863e-b1deb929aa26"
+migrations_dir = "migrations"
+
+# Login attempts allowed per IP address.
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# OWNER_EMAIL and OWNER_PASSWORD are secrets: `pnpm wrangler secret put <NAME>`.

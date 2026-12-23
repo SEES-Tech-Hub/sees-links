@@ -11,7 +11,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // Real API mode (VITE_API=real): proxy /api to `wrangler dev` (Nation).
+    // Real API mode (VITE_API=real): proxy /api to `wrangler dev`.
     proxy: {
       '/api': {
         target: 'http://localhost:8787',
