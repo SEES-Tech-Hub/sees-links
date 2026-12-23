@@ -17,12 +17,12 @@ export type SlugValidationResult =
 
 export function normalizeCustomSlug(slug: string): SlugValidationResult {
   const normalized =  slug.trim().toLowerCase();
-  if (!SLUG_REGEX.test(normalized)) {
-    return { ok: false, error: 'invalid_slug' };
-  }
-
   if (RESERVED_SLUGS.has(normalized)) {
     return { ok: false, error: 'reserved_slug' };
+  }
+  if (!SLUG_REGEX.test(normalized)) {
+    return { ok: false, error: 'invalid_slug' };
+  
   }
 
   return { ok: true, slug: normalized };
