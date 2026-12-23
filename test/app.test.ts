@@ -34,4 +34,10 @@ describe('app shell', () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ error: 'unauthorized' });
   });
+
+  it('sends plain http visitors to https', async () => {
+    const res = await call('/dinner?a=1', { headers: { 'x-forwarded-proto': 'http' } });
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://go.seesunilag.com/dinner?a=1');
+  });
 });
