@@ -20,10 +20,6 @@ export function normalizeCustomSlug(slug: string): SlugValidationResult {
   if (RESERVED_SLUGS.has(normalized)) {
     return { ok: false, error: 'reserved_slug' };
   }
-  if (!SLUG_REGEX.test(normalized)) {
-    return { ok: false, error: 'invalid_slug' };
-  
-  }
 
   if (!SLUG_REGEX.test(normalized)) {
     return { ok: false, error: 'invalid_slug' };
@@ -40,7 +36,8 @@ export function normalizeCustomSlug(slug: string): SlugValidationResult {
   try {
     const parsed = new URL(target);
     const isHttp = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    const isNotSelf = parsed.hostname.toLowerCase() !== SELF_HOST;
+    // A trailing dot is still the same host.
+    const isNotSelf = parsed.hostname.replace(/\.$/, '') !== SELF_HOST;
     return isHttp && isNotSelf;
   } catch {
     return false;

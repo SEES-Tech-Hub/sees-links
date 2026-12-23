@@ -1,126 +1,71 @@
-import { describe, it, expect, vi } from 'vitest';
-import { redirectRoutes } from '../src/redirect';
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import app from '../src/index';
+import { ORIGIN } from './helpers';
 
-type MockLink = {
-  id: number;
-  slug: string;
-  target: string;
-  disabled: number;
-  clicks: number;
-};
-
-function createMockEnv(initialLinks: MockLink[]) {
-  const links = initialLinks.map((l) => ({ ...l }));
-
-  const DB = {
-    prepare: (sql: string) => ({
-      bind: (...args: unknown[]) => ({
-        first: async () => {
-          if (sql.includes('WHERE slug = ?')) {
-            const slug = args[0] as string;
-            return links.find((l) => l.slug === slug) ?? null;
-          }
-          return null;
-        },
-        run: async () => {
-          if (sql.includes('UPDATE links')) {
-            const id = args[0] as number;
-            const row = links.find((l) => l.id === id);
-            if (row) row.clicks += 1;
-          }
-          return { success: true };
-        },
-      }),
-    }),
-  } as unknown as D1Database;
-
-  const ASSETS = {
-    fetch: vi.fn(
-      async () => new Response('<h1>404 Not Found</h1>', { status: 404 })
-    ),
-  } as unknown as Fetcher;
-
-  const pending: Promise<unknown>[] = [];
-  const executionCtx = {
-    waitUntil: (promise: Promise<unknown>) => {
-      pending.push(promise);
-    },
-    passThroughOnException: () => {},
-  } as unknown as ExecutionContext;
-
-  return { env: { DB, ASSETS }, executionCtx, links, pending };
+/** Opens a short link and waits for the click to be counted. */
+async function open(path: string, method = 'GET') {
+  const ctx = createExecutionContext();
+  const res = await app.fetch(new Request(`${ORIGIN}${path}`, { method }), env, ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
 }
 
-describe('redirectRoutes', () => {
-  it('redirects GET / to /admin with 302', async () => {
-    const { env, executionCtx } = createMockEnv([]);
-    const res = await redirectRoutes.request('/', {}, env, executionCtx);
+const row = (slug: string) =>
+  env.DB.prepare('select clicks, last_click from links where slug = ?')
+    .bind(slug)
+    .first<{ clicks: number; last_click: string | null }>();
 
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/admin');
-  });
+beforeEach(async () => {
+  const add = env.DB.prepare(
+    `insert into links (slug, target, created_by, disabled) values (?, ?, 'a@example.com', ?)`,
+  );
+  await env.DB.batch([
+    env.DB.prepare('delete from links'),
+    add.bind('dinner', 'https://example.com/dinner', 0),
+    add.bind('kQzWbe', 'https://example.com/upper', 0),
+    add.bind('kqzwbe', 'https://example.com/lower', 0),
+    add.bind('AbCdEf', 'https://example.com/random', 0),
+    add.bind('old-event', 'https://example.com/old', 1),
+  ]);
+});
 
-  it('redirects exact-case matches and increments clicks in waitUntil', async () => {
-    const { env, executionCtx, links, pending } = createMockEnv([
-      {
-        id: 1,
-        slug: 'kQzWbe',
-        target: 'https://example.com/random',
-        disabled: 1,
-        clicks: 0,
-      },
-    ]);
-
-    const res = await redirectRoutes.request('/kQzWbe', {}, env, executionCtx);
-    await Promise.all(pending);
-
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('https://example.com/random');
-    expect(links[0].clicks).toBe(1);
-  });
-
-  it('falls back to lowercase when exact case misses', async () => {
-    const { env, executionCtx, links, pending } = createMockEnv([
-      {
-        id: 2,
-        slug: 'dinner',
-        target: 'https://example.com/dinner',
-        disabled: 1,
-        clicks: 3,
-      },
-    ]);
-
-    const res = await redirectRoutes.request('/DINNER', {}, env, executionCtx);
-    await Promise.all(pending);
-
+describe('short links', () => {
+  it('redirects with a 302 that is not cached, and counts the click', async () => {
+    const res = await open('/dinner');
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('https://example.com/dinner');
-    expect(links[0].clicks).toBe(4);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    await open('/dinner');
+    const { clicks, last_click } = (await row('dinner')) ?? {};
+    expect(clicks).toBe(2);
+    expect(last_click).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   });
 
-  it('returns 404 for unknown slugs', async () => {
-    const { env, executionCtx } = createMockEnv([]);
-    const res = await redirectRoutes.request('/nope', {}, env, executionCtx);
-
-    expect(res.status).toBe(404);
-    expect(await res.text()).toContain('404 Not Found');
+  it('finds custom slugs in any case and counts them on the real link', async () => {
+    expect((await open('/DINNER')).headers.get('location')).toBe('https://example.com/dinner');
+    expect((await row('dinner'))?.clicks).toBe(1);
   });
 
-  it('returns 404 for disabled links and does not increment clicks', async () => {
-    const { env, executionCtx, links, pending } = createMockEnv([
-      {
-        id: 3,
-        slug: 'old-event',
-        target: 'https://example.com/old',
-        disabled: 0,
-        clicks: 5,
-      },
-    ]);
+  it('keeps slugs that differ only in case apart', async () => {
+    expect((await open('/kQzWbe')).headers.get('location')).toBe('https://example.com/upper');
+    expect((await open('/kqzwbe')).headers.get('location')).toBe('https://example.com/lower');
+  });
 
-    const res = await redirectRoutes.request('/old-event', {}, env, executionCtx);
-    await Promise.all(pending);
+  it.each(['/abcdef', '/nope', '/old-event', '/%00', "/'%20or%201=1"])(
+    'shows the 404 page for %s',
+    async (path) => {
+      const res = await open(path);
+      expect(res.status).toBe(404);
+      expect(await res.text()).toContain('SEES logo');
+    },
+  );
 
-    expect(res.status).toBe(404);
-    expect(links[0].clicks).toBe(5);
+  it('does not count disabled links or HEAD requests', async () => {
+    await open('/old-event');
+    expect((await row('old-event'))?.clicks).toBe(0);
+    expect((await open('/dinner', 'HEAD')).status).toBe(302);
+    expect((await row('dinner'))?.clicks).toBe(0);
   });
 });

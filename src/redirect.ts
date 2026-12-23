@@ -1,64 +1,43 @@
 import { Hono } from 'hono';
+import type { AppEnv } from './env';
+import { notFoundPage } from './lib/not-found';
 
-
-type Bindings = {
-  DB: D1Database;
-  ASSETS: Fetcher;
-};
-
-type LinkRow = {
-  id: number;
+interface LinkRow {
+  slug: string;
   target: string;
   disabled: number;
-};
+}
 
-export const redirectRoutes = new Hono<{ Bindings: Bindings }>();
+/** Short links (PRD R1-R5). Mounted last, so real pages always win. */
+export const redirect = new Hono<AppEnv>();
 
-// GET / -> redirect straight to /admin
-redirectRoutes.get('/', (c) => {
-  return c.redirect('/admin', 302);
-});
-
-// GET /:slug -> look up in D1, redirect (302) or return 404.html
-redirectRoutes.get('/:slug', async (c) => {
+redirect.get('/:slug', async (c) => {
   const slug = c.req.param('slug');
 
-  // 1. Exact case match first (for case-sensitive random slugs like "kQzWbe")
-  let row = await c.env.DB.prepare(
-    'SELECT id, target, disabled FROM links WHERE slug = ? LIMIT 1'
+  // An exact match wins, because random slugs like "kQzWbe" are case-sensitive.
+  // Otherwise try lowercase, so "/DINNER" still finds "dinner".
+  const row = await c.env.DB.prepare(
+    `select slug, target, disabled from links
+     where slug in (?1, ?2) order by slug = ?1 desc limit 1`,
   )
-    .bind(slug)
+    .bind(slug, slug.toLowerCase())
     .first<LinkRow>();
 
-  // 2. Fallback to lowercase (so "DINNER" still finds custom slug "dinner")
-  const lowered = slug.toLowerCase();
-  if (!row && lowered !== slug) {
-    row = await c.env.DB.prepare(
-      'SELECT id, target, disabled FROM links WHERE slug = ? LIMIT 1'
-    )
-      .bind(lowered)
-      .first<LinkRow>();
+  if (!row || row.disabled) return notFoundPage(c.env, c.req.url);
+
+  // Counted in the background, so the redirect never waits for it.
+  // HEAD requests are link checkers, not people.
+  if (c.req.method === 'GET') {
+    c.executionCtx.waitUntil(
+      c.env.DB.prepare(
+        `update links set clicks = clicks + 1, last_click = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+         where slug = ?`,
+      )
+        .bind(row.slug)
+        .run(),
+    );
   }
 
-  // 3. Missing or disabled -> serve public/404.html with 404 status
-  if (!row || row.disabled === 1) {
-    const notFoundUrl = new URL('/404.html', c.req.url);
-    const res = await c.env.ASSETS.fetch(notFoundUrl);
-    return new Response(res.body, {
-      status: 404,
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    });
-  }
-
-  // 4. Update click stats in the background without delaying the redirect
-  c.executionCtx.waitUntil(
-    c.env.DB.prepare(
-      "UPDATE links SET clicks = clicks + 1, last_click = datetime('now') WHERE id = ?"
-    )
-      .bind(row.id)
-      .run()
-  );
-
-  // 5. Send the 302 redirect immediately
+  c.header('cache-control', 'no-store');
   return c.redirect(row.target, 302);
 });

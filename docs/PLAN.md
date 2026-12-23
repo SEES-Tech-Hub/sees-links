@@ -213,7 +213,7 @@ All `/api/*` endpoints except login and logout need a logged-in user who still h
 | GET | `/api/me` | none | `200 {"email": "...", "role": "owner" \| "admin"}` | none |
 | GET | `/api/links?q=` | none | `200 {"links": Link[]}`, newest first; `q` matches slug or target | none |
 | POST | `/api/links` | `{"slug"?: string, "target": string}`. Leave out `slug` for a random 6-letter one. | `201 Link` | `400 invalid_slug`, `400 reserved_slug`, `400 invalid_target`, `409 slug_taken` |
-| PATCH | `/api/links/:slug` | `{"target"?: string, "disabled"?: boolean}` | `200 Link` | `400 invalid_target`, `404 not_found` |
+| PATCH | `/api/links/:slug` | `{"target"?: string, "disabled"?: boolean}` | `200 Link` | `400 invalid_target`, `400 invalid_request`, `404 not_found` |
 
 ### `Person` object (JSON)
 

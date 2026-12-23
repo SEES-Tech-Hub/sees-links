@@ -1,20 +1,8 @@
-import { Hono } from 'hono';
-import {
-  normalizeCustomSlug,
-  isValidTarget,
-  randomSlug,
-  RESERVED_SLUGS,
-} from '../lib/slug';
+import { type Context, Hono } from 'hono';
+import type { AppEnv } from '../env';
+import { isValidTarget, normalizeCustomSlug, RESERVED_SLUGS, randomSlug } from '../lib/slug';
 
-type Bindings = {
-  DB: D1Database;
-};
-
-type Variables = {
-  userEmail: string; // provided by Gebrehiwot's Access middleware
-};
-
-type LinkDbRow = {
+interface LinkRow {
   slug: string;
   target: string;
   clicks: number;
@@ -23,205 +11,106 @@ type LinkDbRow = {
   created_at: string;
   updated_at: string;
   disabled: number;
-};
+}
 
 const BASE_URL = 'https://go.seesunilag.com';
+const COLUMNS = 'slug, target, clicks, last_click, created_by, created_at, updated_at, disabled';
 
-function toLinkJson(row: LinkDbRow) {
-  return {
-    slug: row.slug,
-    url: `${BASE_URL}/${row.slug}`,
-    target: row.target,
-    clicks: row.clicks,
-    last_click: row.last_click,
-    created_by: row.created_by,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    disabled: Boolean(row.disabled),
-  };
+const toLinkJson = (row: LinkRow) => ({
+  ...row,
+  url: `${BASE_URL}/${row.slug}`,
+  disabled: Boolean(row.disabled),
+});
+
+const ERRORS = {
+  invalid_slug: [400, 'Slugs use letters, numbers and dashes, up to 64 characters.'],
+  reserved_slug: [400, 'That slug is reserved. Try another one.'],
+  invalid_target: [
+    400,
+    "The destination must be a web address starting with http:// or https://, and can't point back to go.seesunilag.com.",
+  ],
+  invalid_request: [400, "That request didn't make sense."],
+  slug_taken: [409, 'That slug is taken. Try another one.'],
+  not_found: [404, "That link doesn't exist."],
+} as const;
+
+function fail(c: Context<AppEnv>, error: keyof typeof ERRORS) {
+  const [status, message] = ERRORS[error];
+  return c.json({ error, message }, status);
 }
 
-function apiError(code: string, message: string) {
-  return { error: code, message };
+/** The cleaned-up URL, safe to put in a Location header, or null if it isn't allowed. */
+function parseTarget(value: unknown): string | null {
+  const target = typeof value === 'string' ? value.trim() : '';
+  return isValidTarget(target) ? new URL(target).href : null;
 }
 
-export const linksApi = new Hono<{ Bindings: Bindings; Variables: Variables }>();
+/** Mounted at /api/links, behind requireUser. */
+export const links = new Hono<AppEnv>();
 
-// GET /api/links?q=
-linksApi.get('/', async (c) => {
-  const q = (c.req.query('q') ?? '').trim();
-
-  if (q) {
-    const pattern = `%${q}%`;
-    const { results } = await c.env.DB.prepare(
-      `SELECT slug, target, clicks, last_click, created_by, created_at, updated_at, disabled
-       FROM links
-       WHERE slug LIKE ? OR target LIKE ?
-       ORDER BY created_at DESC`
-    )
-      .bind(pattern, pattern)
-      .all<LinkDbRow>();
-
-    return c.json({ links: results.map(toLinkJson) }, 200);
-  }
-
+links.get('/', async (c) => {
+  const q = (c.req.query('q') ?? '').trim().toLowerCase();
+  // instr, not LIKE, so "%" and "_" in a search mean themselves.
   const { results } = await c.env.DB.prepare(
-    `SELECT slug, target, clicks, last_click, created_by, created_at, updated_at, disabled
-     FROM links
-     ORDER BY created_at DESC`
-  ).all<LinkDbRow>();
-
-  return c.json({ links: results.map(toLinkJson) }, 200);
+    `select ${COLUMNS} from links
+     where ?1 = '' or instr(lower(slug), ?1) or instr(lower(target), ?1)
+     order by created_at desc, rowid desc`,
+  )
+    .bind(q)
+    .all<LinkRow>();
+  return c.json({ links: results.map(toLinkJson) });
 });
 
-// POST /api/links
-linksApi.post('/', async (c) => {
-  const body = await c.req
-    .json<{ slug?: string; target?: string }>()
-    .catch(() => null);
+links.post('/', async (c) => {
+  const body = await c.req.json<{ slug?: unknown; target?: unknown } | null>().catch(() => null);
+  const target = parseTarget(body?.target);
+  if (!target) return fail(c, 'invalid_target');
 
-  if (!body || typeof body.target !== 'string') {
-    return c.json(
-      apiError('invalid_target', 'A valid target URL is required.'),
-      400
-    );
-  }
-
-  const target = body.target.trim();
-  if (!isValidTarget(target)) {
-    return c.json(
-      apiError('invalid_target', 'Target must be a valid http(s) URL.'),
-      400
-    );
-  }
-
-  const createdBy = c.get('userEmail'); // never taken from request body
-  let slug: string;
-
-  if (body.slug !== undefined && body.slug !== '') {
-    const result = normalizeCustomSlug(body.slug);
-    if (!result.ok) {
-      const msg =
-        result.error === 'reserved_slug'
-          ? 'That slug is reserved and cannot be used.'
-          : 'Invalid slug format.';
-      return c.json(apiError(result.error, msg), 400);
-    }
-    slug = result.slug;
-
-    const existing = await c.env.DB.prepare(
-      'SELECT slug FROM links WHERE slug = ? LIMIT 1'
+  // Returns null if the slug is already taken, even by a request made at the same moment.
+  const insert = (slug: string) =>
+    c.env.DB.prepare(
+      `insert into links (slug, target, created_by) values (?, ?, ?)
+       on conflict do nothing returning ${COLUMNS}`,
     )
-      .bind(slug)
-      .first();
+      .bind(slug, target, c.get('user').email)
+      .first<LinkRow>();
 
-    if (existing) {
-      return c.json(
-        apiError('slug_taken', 'That slug is already in use.'),
-        409
-      );
-    }
-  } else {
-    // Generate a random 6-letter slug that is neither reserved nor already taken
-    let candidate = '';
-    while (true) {
-      const attempt = randomSlug();
-      if (RESERVED_SLUGS.has(attempt.toLowerCase())) continue;
-
-      const existing = await c.env.DB.prepare(
-        'SELECT slug FROM links WHERE slug = ? LIMIT 1'
-      )
-        .bind(attempt)
-        .first();
-
-      if (!existing) {
-        candidate = attempt;
-        break;
-      }
-    }
-    slug = candidate;
+  const custom = body?.slug ?? '';
+  if (custom !== '') {
+    if (typeof custom !== 'string') return fail(c, 'invalid_slug');
+    const result = normalizeCustomSlug(custom);
+    if (!result.ok) return fail(c, result.error);
+    const row = await insert(result.slug);
+    return row ? c.json(toLinkJson(row), 201) : fail(c, 'slug_taken');
   }
 
-  await c.env.DB.prepare(
-    'INSERT INTO links (slug, target, created_by) VALUES (?, ?, ?)'
-  )
-    .bind(slug, target, createdBy)
-    .run();
-
-  const created = await c.env.DB.prepare(
-    `SELECT slug, target, clicks, last_click, created_by, created_at, updated_at, disabled
-     FROM links
-     WHERE slug = ?
-     LIMIT 1`
-  )
-    .bind(slug)
-    .first<LinkDbRow>();
-
-  return c.json(toLinkJson(created!), 201);
+  // 52^6 is about 20 billion slugs, so even a second try is rare.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const slug = randomSlug();
+    const row = RESERVED_SLUGS.has(slug) ? null : await insert(slug);
+    if (row) return c.json(toLinkJson(row), 201);
+  }
+  throw new Error('No free random slug after 5 tries');
 });
 
-// PATCH /api/links/:slug
-linksApi.patch('/:slug', async (c) => {
-  const slug = c.req.param('slug');
+links.patch('/:slug', async (c) => {
   const body = await c.req
-    .json<{ target?: string; disabled?: boolean }>()
+    .json<{ target?: unknown; disabled?: unknown } | null>()
     .catch(() => null);
-
-  if (!body) {
-    return c.json(
-      apiError('invalid_target', 'Request body must be valid JSON.'),
-      400
-    );
+  if (!body || (body.disabled !== undefined && typeof body.disabled !== 'boolean')) {
+    return fail(c, 'invalid_request');
   }
+  const target = body.target === undefined ? null : parseTarget(body.target);
+  if (body.target !== undefined && !target) return fail(c, 'invalid_target');
 
-  const existing = await c.env.DB.prepare(
-    'SELECT slug FROM links WHERE slug = ? LIMIT 1'
+  const row = await c.env.DB.prepare(
+    `update links set
+       target = coalesce(?, target),
+       disabled = coalesce(?, disabled),
+       updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+     where slug = ? returning ${COLUMNS}`,
   )
-    .bind(slug)
-    .first();
-
-  if (!existing) {
-    return c.json(apiError('not_found', 'Link not found.'), 404);
-  }
-
-  const updates: string[] = [];
-  const values: unknown[] = [];
-
-  if (body.target !== undefined) {
-    const target = typeof body.target === 'string' ? body.target.trim() : '';
-    if (!isValidTarget(target)) {
-      return c.json(
-        apiError('invalid_target', 'Target must be a valid http(s) URL.'),
-        400
-      );
-    }
-    updates.push('target = ?');
-    values.push(target);
-  }
-
-  if (body.disabled !== undefined) {
-    updates.push('disabled = ?');
-    values.push(body.disabled ? 1 : 0);
-  }
-
-  if (updates.length > 0) {
-    updates.push("updated_at = datetime('now')");
-    values.push(slug);
-    await c.env.DB.prepare(
-      `UPDATE links SET ${updates.join(', ')} WHERE slug = ?`
-    )
-      .bind(...values)
-      .run();
-  }
-
-  const updated = await c.env.DB.prepare(
-    `SELECT slug, target, clicks, last_click, created_by, created_at, updated_at, disabled
-     FROM links
-     WHERE slug = ?
-     LIMIT 1`
-  )
-    .bind(slug)
-    .first<LinkDbRow>();
-
-  return c.json(toLinkJson(updated!), 200);
+    .bind(target, body.disabled === undefined ? null : Number(body.disabled), c.req.param('slug'))
+    .first<LinkRow>();
+  return row ? c.json(toLinkJson(row)) : fail(c, 'not_found');
 });
