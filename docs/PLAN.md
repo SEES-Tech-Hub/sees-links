@@ -263,8 +263,7 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
 
 | Who | What |
 |---|---|
-| **Blossom** | Fix and merge #11 (migration and `slug.ts`), then the redirect, then the links API |
-| **Udeme** | Run the admin UI against the real links API and fix whatever doesn't match |
+| **Blossom, Udeme** | Try the live site on a phone after the first deploy and report anything odd |
 | **Tayo** | First deploy, launch checklist, seed the first links |
 
 ---
