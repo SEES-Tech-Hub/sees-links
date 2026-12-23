@@ -1080,7 +1080,7 @@ export function mountLinks(container: HTMLElement): LinksController {
     dialog.showModal();
 
     try {
-      const dataUrl = await QRCode.toDataURL(fullUrl(link.slug), {
+      const dataUrl = await QRCode.toDataURL(`${fullUrl(link.slug)}?qr`, {
         width: 1024,
         margin: 2,
         errorCorrectionLevel: 'M',

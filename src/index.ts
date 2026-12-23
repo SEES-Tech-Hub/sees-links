@@ -1,4 +1,6 @@
 import { type Context, Hono } from 'hono';
+import { analytics } from './api/analytics';
+import { auditLog } from './api/audit';
 import { links } from './api/links';
 import { people } from './api/people';
 import { auth, currentUser, requireUser, sameOriginOnly } from './auth';
@@ -42,6 +44,8 @@ app.use('/api/*', requireUser);
 app.get('/api/me', (c) => c.json(c.get('user')));
 app.route('/api/links', links);
 app.route('/api/people', people);
+app.route('/api/analytics', analytics);
+app.route('/api/audit', auditLog);
 app.all('/api/*', (c) => c.json({ error: 'not_found', message: 'No such endpoint.' }, 404));
 
 app.get('/admin', (c) => c.redirect('/admin/', 302));

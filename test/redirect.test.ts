@@ -1,16 +1,6 @@
-import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import app from '../src/index';
-import { ORIGIN } from './helpers';
-
-/** Opens a short link and waits for the click to be counted. */
-async function open(path: string, method = 'GET') {
-  const ctx = createExecutionContext();
-  const res = await app.fetch(new Request(`${ORIGIN}${path}`, { method }), env, ctx);
-  await waitOnExecutionContext(ctx);
-  return res;
-}
+import { open } from './helpers';
 
 const row = (slug: string) =>
   env.DB.prepare('select clicks, last_click from links where slug = ?')
@@ -65,7 +55,7 @@ describe('short links', () => {
   it('does not count disabled links or HEAD requests', async () => {
     await open('/old-event');
     expect((await row('old-event'))?.clicks).toBe(0);
-    expect((await open('/dinner', 'HEAD')).status).toBe(302);
+    expect((await open('/dinner', {}, 'HEAD')).status).toBe(302);
     expect((await row('dinner'))?.clicks).toBe(0);
   });
 });

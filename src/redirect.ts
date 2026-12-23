@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './env';
+import { isRealClick, recordClick } from './lib/clicks';
 import { notFoundPage } from './lib/not-found';
 
 interface LinkRow {
@@ -25,18 +26,8 @@ redirect.get('/:slug', async (c) => {
 
   if (!row || row.disabled) return notFoundPage(c.env, c.req.url);
 
-  // Counted in the background, so the redirect never waits for it.
-  // HEAD requests are link checkers, not people.
-  if (c.req.method === 'GET') {
-    c.executionCtx.waitUntil(
-      c.env.DB.prepare(
-        `update links set clicks = clicks + 1, last_click = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
-         where slug = ?`,
-      )
-        .bind(row.slug)
-        .run(),
-    );
-  }
+  // Recorded in the background, so the redirect never waits for it.
+  if (isRealClick(c.req.raw)) c.executionCtx.waitUntil(recordClick(c.env, c.req.raw, row.slug));
 
   c.header('cache-control', 'no-store');
   return c.redirect(row.target, 302);
