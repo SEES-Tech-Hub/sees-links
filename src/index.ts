@@ -8,6 +8,17 @@ import { redirect } from './redirect';
 
 const app = new Hono<AppEnv>();
 
+// Passwords must never travel over plain http. Cloudflare sets this header in
+// production; it's missing in local dev, which has no https.
+app.use(async (c, next) => {
+  if (c.req.header('x-forwarded-proto') === 'http') {
+    const url = new URL(c.req.url);
+    url.protocol = 'https:';
+    return c.redirect(url.href, 301);
+  }
+  await next();
+});
+
 /** Serves a built file. Pages are never cached or shown in another site's frame. */
 async function asset(c: Context<AppEnv>, path = c.req.path): Promise<Response> {
   const file = await c.env.ASSETS.fetch(new URL(path, c.req.url));

@@ -22,7 +22,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 - Reviewing and merging every PR. Merging deploys it.
 - Being the **owner**: the only person who can add or remove people (PRD P1–P6). At launch, Tayo is the only person with access.
 
-**Deploys:** every merge to `main` goes live by itself once the checks pass (`.github/workflows/ci.yml`). It updates the database, then deploys. The Cloudflare token is a GitHub Actions secret.
+**Deploys:** every merge to `main` goes live by itself once the checks pass (`.github/workflows/ci.yml`). It updates the database, then deploys. The Cloudflare token is a secret in the `production` environment on GitHub, which only `main` can use.
 
 **Login:** Tayo sets `OWNER_EMAIL` and `OWNER_PASSWORD` in Cloudflare, under the `sees-links` Worker's Settings → Variables and Secrets.
 
