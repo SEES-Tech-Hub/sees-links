@@ -2,7 +2,7 @@
 
 What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **who owns what** and **when**.
 
-**Launch target: Thursday 24 December 2026.** (Rescheduled on 20 Dec, after Gebrehiwot replaced Nation.)
+**Launch target: Thursday 24 December 2026**, with Sunday 27 December as the fallback.
 
 ---
 
@@ -10,8 +10,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 
 | Person | GitHub | Role |
 |---|---|---|
-| **Tayo** | @davistar21 | Build owner: Cloudflare, final review, merge, deploy |
-| **Gebrehiwot** | @gebrehiwot | Platform lead: repo, tooling, CI, auth and access management, first reviewer |
+| **Tayo** | @davistar21 | Everything not listed below: setup, login, People, Cloudflare, review, merge, deploy |
 | **Blossom** | @daisy4blossom-wq | Backend: database, redirect, links API |
 | **Udeme** | @idighekere | Frontend: admin UI (links and People), 404 page, mobile |
 
@@ -19,76 +18,17 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 
 **Responsible for:**
 - **The SEES Cloudflare account. Only Tayo has access**, and nobody else on the team needs it.
-- The final review and merge of every PR. `main` is protected, and CODEOWNERS makes Tayo the required reviewer.
-- Every production deploy, run from Tayo's machine.
-- Being the **owner**: the only person who can add or remove people with access (PRD P1–P6). At launch, Tayo is the only person with access.
+- The project setup, CI, login and the People API.
+- Reviewing and merging every PR, and every production deploy.
+- Being the **owner**: the only person who can add or remove people (PRD P1–P6). At launch, Tayo is the only person with access.
 
-**Cloudflare tasks (about 30 minutes in total):**
-1. Create the D1 database `sees-links` and give Gebrehiwot its `database_id` for `wrangler.toml`.
-2. Zero Trust → Access → create a self-hosted application covering `go.seesunilag.com/admin*` and `go.seesunilag.com/api/*`, with one-time PIN login. Give it **one Allow policy with your email only**. From then on, the app manages that policy's email list (the People screen), so you never edit it by hand again.
-3. Collect these for `wrangler.toml` `[vars]` and send them to Gebrehiwot. None of them is a secret:
-   - the **AUD tag**
-   - the **team domain** (`<team>.cloudflareaccess.com`)
-   - the **account id**
-   - the **Access app id**
-   - the **policy id**
-4. Create a Cloudflare **API token** with exactly one permission: *Account → Access: Apps and Policies → Edit*, on the SEES account only. Then, on your machine:
-   - `pnpm wrangler secret put CF_API_TOKEN`, and paste the token
-   - `pnpm wrangler secret put OWNER_EMAIL`, and enter your email
-
-   Both stay in Cloudflare. Never commit them or send them to anyone. Your email stays out of this public repo too.
-5. Zero Trust → Settings → Custom pages → **login page**: set the name to "SEES Links", the SEES logo and the SEES colours. This is the login form people see at `go.seesunilag.com/`.
-6. First deploy, then add the Worker custom domain `go.seesunilag.com`.
+**First deploy:**
+1. `pnpm wrangler login`
+2. `pnpm wrangler secret put OWNER_EMAIL`
+3. `pnpm wrangler secret put OWNER_PASSWORD`, with a long password used nowhere else
+4. `pnpm run deploy`. It also adds the domain `go.seesunilag.com`, from `wrangler.toml`.
 
 **Done when:** the site is live on `go.seesunilag.com` and the launch links are seeded.
-
-### Gebrehiwot — platform lead
-
-**Mission:** make it so that Blossom and Udeme only have to think about their features. They should never have to fight tooling.
-
-**Owns:**
-- `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, linting and formatting
-- `wrangler.toml`
-- `src/index.ts`: the Hono app and route wiring
-- `src/auth.ts`: Access JWT verification and the People check
-- `src/api/people.ts` and `src/lib/access-sync.ts`: access management
-- `migrations/0002_people.sql`
-- `.github/workflows/ci.yml`
-- `README.md`: the dev setup
-- `vitest.config.ts` and the test helpers
-
-**Delivers, in order:**
-1. **Scaffold PR (first, it unblocks everyone):**
-   - pnpm, TypeScript, Hono and Wrangler
-   - Vite for `admin/`, served through Workers static assets
-   - Vitest with `@cloudflare/vitest-pool-workers`
-   - `wrangler.toml` with a placeholder `database_id`, a D1 binding called `DB`, and `[vars]` placeholders for `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `CF_ACCOUNT_ID`, `ACCESS_APP_ID` and `ACCESS_POLICY_ID`. The secrets `CF_API_TOKEN` and `OWNER_EMAIL` go in `.dev.vars.example` with fake values.
-   - `pnpm dev` working locally (local D1, no Cloudflare login)
-   - empty route stubs for Blossom and an empty `admin/` for Udeme
-   - a README taking a new dev from clone to running in under 5 minutes
-2. **Auth PR: `src/auth.ts` middleware on `/api/*`.**
-   - Reads the `Cf-Access-Jwt-Assertion` header and verifies it against `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`, checking the AUD and the expiry.
-   - Then checks the email: it's either `OWNER_EMAIL` (role `owner`) or a row in `people` (role `admin`). Anyone else gets a 403, even with a valid token. This is what locks a removed person out immediately, because an Access session can outlive the policy change.
-   - Puts `{ email, role }` on the request context for Blossom's handlers.
-   - In local dev, uses `DEV_USER_EMAIL` from `.dev.vars` instead. That file is git-ignored, and the bypass must be impossible in production.
-   - Also adds `GET /api/me`.
-   - Tests: no token → 403, bad AUD → 403, expired → 403, valid but not on the People list → 403, owner and admin → pass through with the right role.
-3. **People PR (access management, PRD P1–P6):**
-   - `migrations/0002_people.sql` (§3).
-   - `src/api/people.ts`: `GET`, `POST` and `DELETE /api/people`, exactly as in §3. Only the owner can `POST` or `DELETE`; admins get a 403.
-   - `src/lib/access-sync.ts`: `syncAccessPolicy(env)` builds the email list (owner plus everyone in `people`) and writes it to the Access policy through the Cloudflare API (`PUT /accounts/{account}/access/apps/{app}/policies/{policy}`, keeping the policy's other fields). It's called after every add or remove.
-   - If the sync fails, the database change is rolled back and the API returns `502 access_sync_failed`, so the People list and Access never disagree.
-   - Owner protection: the owner never appears as a row, can't be added and can't be removed.
-   - In local dev (no `CF_API_TOKEN`), the sync only logs what it would send.
-   - Tests: owner adds, owner removes, an admin tries to add (403), adding a duplicate (409), removing the owner (400), a sync failure rolls back (mock the Cloudflare API).
-4. **CI PR:** a GitHub Actions workflow that runs `pnpm install --frozen-lockfile`, typecheck, lint and test on every PR. **No Cloudflare token goes in CI, and CI never deploys.**
-5. **A `pnpm run deploy` script for Tayo:** `wrangler d1 migrations apply sees-links --remote && wrangler deploy`.
-
-**Also:**
-- **First reviewer on every PR from Blossom and Udeme.** Gebrehiwot reviews first and Tayo approves after.
-- Owns integration day: when the backend and frontend meet, Gebrehiwot makes them work together.
-
-**Done when:** `pnpm dev` works for everyone, CI is green and required, `/api/*` rejects anyone who isn't the owner or on the People list, and adding or removing someone updates the Access policy.
 
 ### Blossom — backend
 
@@ -113,7 +53,6 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
    - `GET /:slug` looks up the slug **exactly as typed** first. If nothing matches, it tries the lowercased slug. Then it sends a 302 to the target. (Random slugs are case-sensitive; custom ones work in any case. See PRD R2.)
    - Missing or disabled → serve Udeme's `404.html` with a 404 status.
    - The `clicks` and `last_click` update runs inside `ctx.waitUntil()`, so the redirect never waits on the write.
-   - `GET /` → 302 to `/admin`. That makes the home URL the admin login, because Access intercepts `/admin` and shows its sign-in page.
    - Tests:
      - a custom slug hits
      - a mixed-case random slug hits only with exact case
@@ -123,7 +62,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
      - the click count goes up
 3. **Links API PR:**
    - `GET /api/links?q=`, `POST /api/links` and `PATCH /api/links/:slug`, exactly as in §3.
-   - `created_by` comes from the email Gebrehiwot's middleware provides. It is never taken from the request body.
+   - `created_by` is `c.get('user').email`, set by `requireUser`. It is never taken from the request body.
    - No slug in the body → `randomSlug()`, retried until it's neither taken nor reserved (`assets` is 6 letters).
    - A custom slug goes through `normalizeCustomSlug` first.
    - Tests for every status code in §3.
@@ -156,7 +95,7 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 3. **People screen (PRD P1–P6):**
    - It lists everyone with access: email, role, added by, added on. The owner is pinned at the top.
    - The owner sees an **Add person** field (email) and a **Remove** button on each admin, with a confirm step. Admins see the list read-only.
-   - Show `502 access_sync_failed` as "Couldn't update access in Cloudflare. Nothing was changed. Try again."
+   - After adding someone, show their password once, with a button to copy their login details.
 4. **404 page:** `public/404.html`. SEES-branded, says the link doesn't exist or was turned off, with no link to the admin page.
 5. **Switch to the real API:** remove the mock, point at `/api/*` on `pnpm dev`, and fix whatever doesn't match.
 6. **Mobile pass:** test everything at 375 px wide with no horizontal scroll and buttons big enough for thumbs.
@@ -172,9 +111,9 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 | Runtime | **Cloudflare Workers** (TypeScript) | `seesunilag.com` is already on Cloudflare; runs at the edge, never sleeps, free |
 | Routing | **Hono** | Small, made for Workers |
 | Database | **Cloudflare D1** (SQLite) | Free, built into Workers. No Supabase: we're keeping the org's free project slot. |
-| Admin login | **Cloudflare Access** | Email one-time PIN; nobody writes login code. Its policy is managed by the app through the Cloudflare API. |
+| Admin login | **Email and password**, built in | No outside service. Admin passwords are generated by the app, so they're too long to guess. |
 | Admin UI | **Vite + plain TypeScript**, no framework | It's a handful of screens |
-| Tests | **Vitest** + `@cloudflare/vitest-pool-workers` | Runs against a real local D1 |
+| Tests | **Vitest** + `@cloudflare/vitest-plugin` | Runs against a real local D1 |
 | Package manager | **pnpm only** | Don't use npm on this project |
 
 ### Repo layout
@@ -182,22 +121,23 @@ What we're building and why is in [PRD.md](PRD.md). This doc covers **how**, **w
 ```
 sees-links/
 ├── src/
-│   ├── index.ts          # Gebrehiwot: Hono app, route wiring
-│   ├── auth.ts           # Gebrehiwot: Access JWT + People check
+│   ├── index.ts          # Tayo: Hono app, route wiring
+│   ├── auth.ts           # Tayo: login, sessions
 │   ├── redirect.ts       # Blossom
 │   ├── api/links.ts      # Blossom
-│   ├── api/people.ts     # Gebrehiwot
+│   ├── api/people.ts     # Tayo
 │   └── lib/
 │       ├── slug.ts       # Blossom
-│       └── access-sync.ts# Gebrehiwot
-├── migrations/           # 0001 Blossom, 0002 Gebrehiwot
+│       ├── people.ts     # Tayo: who has access, password check
+│       └── crypto.ts     # Tayo
+├── migrations/           # 0001 Blossom, 0002 Tayo
 ├── admin/                # Udeme: Vite app, built into static assets
-├── public/404.html       # Udeme
+├── public/               # 404.html Udeme, login.html Tayo
 ├── test/                 # everyone, next to what they own
-├── wrangler.toml         # Gebrehiwot (Tayo supplies the ids)
+├── wrangler.toml         # Tayo
 ├── .github/
 │   ├── CODEOWNERS
-│   └── workflows/ci.yml  # Gebrehiwot
+│   └── workflows/ci.yml  # Tayo
 └── docs/                 # PRD.md, PLAN.md
 ```
 
@@ -205,7 +145,7 @@ sees-links/
 
 ## 3. Contract (backend ↔ frontend)
 
-This is the agreement between the backend (Blossom, Gebrehiwot) and the frontend (Udeme). **Changing it needs a PR that both sides approve.**
+This is the agreement between the backend (Blossom, Tayo) and the frontend (Udeme). **Changing it needs a PR that both sides approve.**
 
 ### Schema
 
@@ -215,7 +155,7 @@ This is the agreement between the backend (Blossom, Gebrehiwot) and the frontend
 create table links (
   slug        text primary key,                      -- custom: [a-z0-9-] 1–64 · random: [A-Za-z]{6} · case-sensitive
   target      text not null,                         -- http(s) only, max 2048 characters
-  created_by  text not null,                         -- email from the Access token
+  created_by  text not null,                         -- email of the logged-in user
   created_at  text not null default (datetime('now')),
   updated_at  text not null default (datetime('now')),
   disabled    integer not null default 0,
@@ -224,14 +164,23 @@ create table links (
 );
 ```
 
-`migrations/0002_people.sql` (the owner is never a row; it comes from `OWNER_EMAIL`):
+`migrations/0002_people_and_sessions.sql` (the owner is never a row; they come from `OWNER_EMAIL` and `OWNER_PASSWORD`):
 
 ```sql
+-- Everyone who can log in, except the owner (OWNER_EMAIL and OWNER_PASSWORD).
 create table people (
-  email     text primary key collate nocase,        -- max 254 characters
-  added_by  text not null,
-  added_at  text not null default (datetime('now'))
+  email          text primary key collate nocase,  -- max 254 characters
+  password_hash  text not null,
+  added_by       text not null,
+  added_at       text not null default (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+create table sessions (
+  token_hash  text primary key,  -- hash of the cookie, never the cookie itself
+  email       text not null collate nocase,
+  expires_at  integer not null   -- unix seconds
+);
+create index sessions_email on sessions (email);
 ```
 
 ### `Link` object (JSON)
@@ -252,7 +201,12 @@ create table people (
 
 ### Endpoints
 
-All `/api/*` endpoints require a valid Access token **and** an email that's the owner or on the People list. Otherwise they return `403 {"error":"unauthorized"}`.
+All `/api/*` endpoints except login and logout need a logged-in user who still has access. Otherwise they return `401 {"error":"unauthorized"}`.
+
+| Method | Path | Does |
+|---|---|---|
+| POST | `/api/login` | The login form (`email`, `password`). Redirects to `/admin/`, or to `/?error=wrong` or `/?error=slow_down`. |
+| GET | `/api/logout` | Ends the session and redirects to `/` |
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
@@ -274,8 +228,8 @@ The owner appears with `"role": "owner"` and `added_by`/`added_at` set to `null`
 | Method | Path | Body | Who | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/people` | none | owner, admin | `200 {"people": Person[]}`, owner first | none |
-| POST | `/api/people` | `{"email": string}` | owner | `201 Person` | `400 invalid_email`, `403 forbidden`, `409 already_has_access`, `502 access_sync_failed` |
-| DELETE | `/api/people/:email` | none | owner | `204` | `400 cannot_remove_owner`, `403 forbidden`, `404 not_found`, `502 access_sync_failed` |
+| POST | `/api/people` | `{"email": string}` | owner | `201 Person` plus `"password"`, shown only this once | `400 invalid_email`, `403 forbidden`, `409 already_has_access` |
+| DELETE | `/api/people/:email` | none | owner | `204` | `400 cannot_remove_owner`, `403 forbidden`, `404 not_found` |
 
 Error bodies always look like `{"error": "<code>", "message": "<human readable>"}`.
 
@@ -283,7 +237,7 @@ Error bodies always look like `{"error": "<code>", "message": "<human readable>"
 
 | Path | Result |
 |---|---|
-| `/` | 302 → `/admin`. Access shows the sign-in page there, so the home URL is the admin login. |
+| `/` | The login page, or 302 → `/admin/` if already logged in |
 | `/<slug>` | Exact match first, then lowercase. 302 → target, and the click is counted. |
 | unknown or disabled slug | 404 + `public/404.html` |
 
@@ -298,43 +252,32 @@ Reserved slugs: `admin`, `api`, `assets`, `favicon.ico`, `robots.txt`.
   - Keep them small, one deliverable each.
   - The description says what it does and how to test it locally.
   - CI must be green.
-  - Gebrehiwot reviews first, then Tayo approves and merges.
+  - Tayo reviews and merges.
 - **Stuck for more than an hour?** Say so in the WhatsApp group. Don't sit on it.
 - **Cloudflare:** nobody needs it. If something seems to need the dashboard, ask Tayo.
-- **Secrets:** the only two (`CF_API_TOKEN` and `OWNER_EMAIL`) live in Cloudflare and are set by Tayo. Locally, `.dev.vars` holds fake values and is git-ignored.
+- **Secrets:** the only two (`OWNER_EMAIL` and `OWNER_PASSWORD`) live in Cloudflare and are set by Tayo. Locally, `.dev.vars` holds fake values and is git-ignored.
 
 ---
 
-## 5. Schedule
+## 5. What's left
 
-Rescheduled on Sun 20 Dec. **Where we are:**
-- **Frontend:** done. Udeme's #9 holds the whole admin UI, People screen, 404 page and sign-out, and is waiting on Tayo's final check.
-- **Backend:** not started. Gebrehiwot joined on 20 Dec, and Blossom hasn't pushed yet.
-
-| Day | Tayo | Gebrehiwot | Blossom | Udeme |
-|---|---|---|---|---|
-| **Sun 20 Dec** | Kickoff with Gebrehiwot; check and merge #9; **Cloudflare tasks 1–5** (D1, Access app, API token, secrets, login page) and send the ids | Accept the invite; read PRD + PLAN; start the scaffold around Udeme's existing `admin/` (pnpm workspace, don't replace it) | Migration + `slug.ts` with tests. It's plain TypeScript, so it doesn't need the scaffold. | Write the `VITE_API=real` checklist: every call the UI makes and the response it expects |
-| **Mon 21 Dec** | Review and merge the scaffold | **Scaffold PR merged by tonight**, with the real ids from Tayo in `wrangler.toml` | Rebase onto the scaffold; redirect + click counting | Review Blossom's and Gebrehiwot's PRs from the frontend side |
-| **Tue 22 Dec** | Review and merge | Auth middleware + People check + `/api/me`; CI required on `main` | Links API (GET/POST/PATCH) | Switch to the real API as each endpoint lands; fix mismatches |
-| **Wed 23 Dec** | Review and merge; **first deploy** to `go.seesunilag.com` and add the custom domain | People API + Access sync; deploy script | Fix integration bugs | Full pass against the real local API on a phone |
-| **Thu 24 Dec** | **Launch.** Run the launch checklist; seed the first links; add the first admins from the People screen | Smoke test in production | Smoke test in production | Smoke test on a phone |
-
-**The critical path is Gebrehiwot's scaffold on Monday.** Blossom's routes and the first deploy both depend on it. If it isn't merged by Monday night, tell Tayo that day; don't wait.
-
-**If it slips:** the frontend is finished, so cutting UI features no longer saves time. If Wednesday's deploy doesn't happen, launch moves to **Sun 27 Dec** and nothing gets cut. The People screen and the Access sync stay in either way, because without them nobody but Tayo can get in.
+| Who | What |
+|---|---|
+| **Blossom** | Fix and merge #11 (migration and `slug.ts`), then the redirect, then the links API |
+| **Udeme** | Run the admin UI against the real links API and fix whatever doesn't match |
+| **Tayo** | First deploy, launch checklist, seed the first links |
 
 ---
 
 ## 6. Launch checklist
 
 - [ ] A link created in `/admin` in production redirects, and its click count goes up
-- [ ] `curl https://go.seesunilag.com/api/links` with no token → 403
+- [ ] `curl https://go.seesunilag.com/api/links` without logging in → 401
 - [ ] A random slug is 6 mixed-case letters and works only with exact case; a custom slug works in any case
-- [ ] The owner adds a test email from the People screen → that email can sign in. Removing it → the next request is a 403, and it can't sign in again
+- [ ] The owner adds a test email from the People screen → it can log in with the password shown. Removing it → it's logged out at once and can't log in again
 - [ ] An admin can't add or remove people
-- [ ] The Access policy shows exactly the owner plus the People list
 - [ ] Unknown slug → branded 404 page
-- [ ] `go.seesunilag.com/` → the SEES-branded sign-in page; after login, the admin page
+- [ ] `go.seesunilag.com/` → the login page; after login, the admin page
 - [ ] The admin page works on a phone
 - [ ] CI is green on `main`
 - [ ] The README gets a new dev running in under 5 minutes, with no Cloudflare account

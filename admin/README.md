@@ -24,7 +24,7 @@ Plain Vite + TypeScript (no framework) for the SEES link shortener admin. Covers
 ### People (`#people`)
 
 - Owner pinned first.
-- The owner can add and remove admins.
+- The owner can add and remove admins. Adding one shows their password once.
 - Admins get a read-only list.
 
 ### Shell and account
@@ -35,7 +35,7 @@ Plain Vite + TypeScript (no framework) for the SEES link shortener admin. Covers
   **+** button.
 - The mobile avatar opens the account dropdown: email, role, mock role switch and
   **Sign out**. The desktop rail has **Sign out** under the account row. Both link to
-  `/cdn-cgi/access/logout`, Cloudflare Access's logout endpoint.
+  `/api/logout`.
 - On mobile, email and role are hidden until tapped.
 - Inputs focus via border colour only. There are no shadows anywhere; borders,
   spacing and colour carry depth.
@@ -95,8 +95,6 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 - The **“Mock data · view as admin/owner”** pill (in the account dropdown on mobile)
   toggles the signed-in role, so the read-only admin People screen (P5) can be
   previewed. It is not rendered against the real API.
-- An email starting with `fail@` throws the 502 `access_sync_failed` response, to
-  exercise that message.
 - Seed links: `dinner` (enabled), `y3-group` (enabled), `kQzWbe` (random-looking,
   enabled), `old-form` (disabled). State is in memory and resets on reload.
 
@@ -104,10 +102,9 @@ The real client expects the contract's envelope shapes (`{ links }`, `{ people }
 
 ### Package layout
 
-`admin/package.json` and `admin/pnpm-lock.yaml` exist because the root scaffold had
-not landed when this was built. Dependencies (`vite`, `typescript`, `qrcode`,
-`@types/qrcode`) can be merged into a root workspace later. Scripts should keep
-serving `admin/` as the Vite root with `base: './'`.
+`admin/` is a pnpm workspace package. The lockfile is at the repo root, so run
+`pnpm install` there. The root `pnpm build` builds this package and copies it to
+`dist/admin`, which the Worker serves at `/admin/`.
 
 ### Validation
 

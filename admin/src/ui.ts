@@ -333,6 +333,27 @@ export function creatorBadge(email: string): HTMLButtonElement {
   return badge;
 }
 
+/** Copies text, falling back for browsers that block the clipboard API. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = el('textarea', { class: 'sr-only', 'aria-hidden': 'true', readonly: true });
+    area.value = text;
+    // Inside an open dialog, nothing outside it can be selected.
+    (document.querySelector('dialog[open]') ?? document.body).append(area);
+    area.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
+}
+
 export function confirmAction(opts: {
   title: string;
   message: string;

@@ -8,6 +8,7 @@ import {
   button,
   closePopover,
   confirmAction,
+  copyText,
   creatorBadge,
   el,
   icon,
@@ -872,22 +873,7 @@ export function mountLinks(container: HTMLElement): LinksController {
   // --- Actions ------------------------------------------------------------
   async function copyLink(link: Link): Promise<void> {
     const text = fullUrl(link.slug);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch {
-      const area = el('textarea', { class: 'sr-only', 'aria-hidden': 'true', readonly: true });
-      area.value = text;
-      document.body.append(area);
-      area.select();
-      try {
-        copied = document.execCommand('copy');
-      } catch {
-        copied = false;
-      }
-      area.remove();
-    }
+    const copied = await copyText(text);
     if (copied) {
       toast(`Copied ${shortUrl(link.slug)}`);
     } else {
