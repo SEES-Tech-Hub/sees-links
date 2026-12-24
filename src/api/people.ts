@@ -16,13 +16,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ownerOnly = createMiddleware<AppEnv>(async (c, next) => {
   if (c.get('user').role !== 'owner') {
-    return c.json({ error: 'forbidden', message: 'Only the owner can add or remove people.' }, 403);
+    return c.json({ error: 'forbidden', message: 'Only the owner can see and manage people.' }, 403);
   }
   await next();
 });
 
-/** Mounted at /api/people, behind requireUser (PRD P1-P6). */
+/** Mounted at /api/people, behind requireUser. Owner only (PRD P1-P6). */
 export const people = new Hono<AppEnv>();
+people.use(ownerOnly);
 
 people.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
@@ -33,7 +34,7 @@ people.get('/', async (c) => {
 });
 
 // The response is the only time the new person's password is ever shown.
-people.post('/', ownerOnly, async (c) => {
+people.post('/', async (c) => {
   const body = await c.req.json<{ email?: unknown } | null>().catch(() => null);
   const email = typeof body?.email === 'string' ? normalizeEmail(body.email) : '';
   if (email.length > EMAIL_MAX || !EMAIL.test(email)) {
@@ -59,7 +60,7 @@ people.post('/', ownerOnly, async (c) => {
   return row ? c.json({ ...row, role: 'admin', password }, 201) : taken();
 });
 
-people.delete('/:email', ownerOnly, async (c) => {
+people.delete('/:email', async (c) => {
   const email = normalizeEmail(c.req.param('email'));
   if (email === ownerEmail(c.env)) {
     return c.json({ error: 'cannot_remove_owner', message: "The owner can't be removed." }, 400);

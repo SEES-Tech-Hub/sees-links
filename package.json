@@ -12,6 +12,7 @@
     "dev:admin": "pnpm --filter sees-links-admin dev",
     "build": "pnpm --filter sees-links-admin build && node scripts/assemble-assets.mjs",
     "db:migrate": "wrangler d1 migrations apply sees-links --local",
+    "db:seed": "wrangler d1 execute sees-links --local --file scripts/seed.sql",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint",
     "test": "vitest run",

@@ -26,6 +26,10 @@ async function asset(c: Context<AppEnv>, path = c.req.path): Promise<Response> {
   const file = await c.env.ASSETS.fetch(new URL(path, c.req.url));
   if (file.status === 404) return notFoundPage(c.env, c.req.url);
   const res = new Response(file.body, file);
+  // Built files have a hash in their name, so browsers can keep them for good.
+  if (path.startsWith('/admin/assets/')) {
+    res.headers.set('cache-control', 'public, max-age=31536000, immutable');
+  }
   if (res.headers.get('content-type')?.includes('text/html')) {
     res.headers.set('cache-control', 'no-store');
     res.headers.set('x-frame-options', 'DENY');

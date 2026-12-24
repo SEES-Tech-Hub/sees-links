@@ -41,6 +41,19 @@ const BROWSERS: [RegExp, string][] = [
 export const browserOf = (agent: string) =>
   BROWSERS.find(([pattern]) => pattern.test(agent))?.[1] ?? 'Other';
 
+// iPads and iPhones both say "like Mac OS X", and Android says "Linux".
+const SYSTEMS: [RegExp, string][] = [
+  [/ipad/i, 'iPad'],
+  [/iphone|ipod/i, 'iPhone'],
+  [/android/i, 'Android'],
+  [/windows/i, 'Windows'],
+  [/mac os x|macintosh/i, 'Mac'],
+  [/linux|cros/i, 'Linux'],
+];
+
+export const osOf = (agent: string) =>
+  SYSTEMS.find(([pattern]) => pattern.test(agent))?.[1] ?? 'Other';
+
 /** The site a click came from, such as "instagram.com". Null when unknown. */
 export function sourceOf(referer: string | undefined, ownHost: string): string | null {
   if (!referer) return null;
@@ -86,14 +99,15 @@ export async function recordClick(env: Bindings, req: Request, slug: string): Pr
        where slug = ?`,
     ).bind(slug),
     env.DB.prepare(
-      `insert into clicks (slug, at, visitor, country, city, device, browser, source, qr)
-       values (?, unixepoch(), ?, ?, ?, ?, ?, ?, ?)`,
+      `insert into clicks (slug, at, visitor, country, city, device, os, browser, source, qr)
+       values (?, unixepoch(), ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       slug,
       visitor,
       known(cf?.country),
       known(cf?.city),
       deviceOf(agent),
+      osOf(agent),
       browserOf(agent),
       sourceOf(req.headers.get('referer') ?? undefined, url.hostname),
       Number(url.searchParams.has('qr')),

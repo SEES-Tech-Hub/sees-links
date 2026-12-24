@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#01221a" />
+    <meta name="robots" content="noindex" />
+    <title>Link not found | SEES Links</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/src/fonts/oswald-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="emblem" viewBox="0 0 100 100" fill="none">
+        <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <g id="side"><path d="M50 33V14M43 35V26L35 18M57 35V26L65 18"/><circle cx="50" cy="10" r="3.2"/><circle cx="32.5" cy="15.5" r="3.2"/><circle cx="67.5" cy="15.5" r="3.2"/></g>
+          <use href="#side" transform="rotate(90 50 50)" /><use href="#side" transform="rotate(180 50 50)" /><use href="#side" transform="rotate(270 50 50)" />
+        </g>
+        <circle cx="50" cy="50" r="8.5" fill="currentColor" /><circle cx="50" cy="50" r="14.75" stroke="currentColor" stroke-width="6.5" />
+      </symbol>
+    </svg>
+    <main class="relative flex min-h-dvh flex-col justify-between gap-10 overflow-hidden px-5 pt-4 pb-12 sm:px-12 sm:pt-7 sm:pb-16">
+      <svg aria-hidden="true" class="emblem-in pointer-events-none absolute -top-[70px] -right-[130px] size-[420px] text-emblem lg:-top-[30px] lg:-right-[150px] lg:size-[960px]"><use href="#emblem" /></svg>
+      <div class="rise relative flex h-12 items-center gap-2.5 text-brand">
+        <svg role="img" aria-label="SEES logo" class="size-[34px]"><use href="#emblem" /></svg>
+        <span class="font-heading text-xl font-medium">SEES Links</span>
+      </div>
+      <div class="relative max-w-xl">
+        <!-- not-found.ts adds the address they opened. -->
+        <h1 id="title" class="rise text-[2.75rem] leading-tight break-words sm:text-6xl" style="--i: 1">There’s nothing here</h1>
+        <p class="rise mt-3.5 mb-7 max-w-[42ch] text-[1.0625rem] text-muted-foreground" style="--i: 2">
+          The link may be turned off, or the address may have a typo. Check it with whoever sent it to you.
+        </p>
+        <a href="https://seesunilag.com" class="rise inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/88 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60" style="--i: 3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9" /></svg>Go to the SEES website</a>
+      </div>
+    </main>
+    <script type="module" src="/src/not-found.ts"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dayStart, lastDays } from '../src/api/analytics';
-import { browserOf, deviceOf, isRealClick, sourceOf } from '../src/lib/clicks';
+import { browserOf, deviceOf, isRealClick, osOf, sourceOf } from '../src/lib/clicks';
 import { as, asOwner, open, PHONE } from './helpers';
 
 const IPHONE =
@@ -33,6 +33,7 @@ describe('recording clicks', () => {
       country: 'NG',
       city: 'Lagos',
       device: 'phone',
+      os: 'Android',
       browser: 'Chrome',
       source: 'instagram.com',
       qr: 1,
@@ -79,6 +80,10 @@ describe('recording clicks', () => {
     expect(deviceOf('Mozilla/5.0 (Linux; Android 13; SM-X200) Safari')).toBe('tablet');
     expect([PHONE, IPHONE, `${WINDOWS} Edg/130.0`, `${IPHONE} Instagram 300`].map(browserOf)).toEqual(
       ['Chrome', 'Safari', 'Edge', 'Instagram'],
+    );
+    const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari/605';
+    expect([PHONE, IPHONE, IPHONE.replace('iPhone', 'iPad'), WINDOWS, mac, 'Toaster'].map(osOf)).toEqual(
+      ['Android', 'iPhone', 'iPad', 'Windows', 'Mac', 'Other'],
     );
     const cubot = { 'user-agent': 'Mozilla/5.0 (Linux; Android 11; CUBOT X50) Chrome/130 Mobile' };
     expect(isRealClick(new Request('https://x.test/a', { headers: cubot }))).toBe(true);
@@ -127,7 +132,7 @@ describe('GET /api/analytics', () => {
         { name: 'GH', clicks: 1 },
       ],
       links: [
-        { slug: 'dinner', clicks: 3, disabled: false },
+        { slug: 'dinner', clicks: 3, visitors: 2, disabled: false },
         { slug: 'form', clicks: 1 },
       ],
     });
@@ -140,6 +145,28 @@ describe('GET /api/analytics', () => {
       days: 30,
       totals: { clicks: 0, visitors: 0, qr: 0 },
     });
+  });
+
+  it('leaves out the phone type for clicks from before it was recorded', async () => {
+    const owner = await asOwner();
+    await add('dinner', Math.floor(Date.now() / 1000));
+    await open('/dinner');
+    const data = await (await owner('/api/analytics')).json<{ systems: object[] }>();
+    expect(data.systems).toEqual([{ name: 'Android', clicks: 1 }]);
+  });
+
+  it('shows what is happening now, for all links or one', async () => {
+    const owner = await asOwner();
+    const now = Math.floor(Date.now() / 1000);
+    for (let i = 0; i < 6; i++) await add('dinner', now - i);
+    await add('form', now - 31 * 60);
+    const live = async (query = '') =>
+      (await owner(`/api/analytics/live${query}`)).json<{ clicks: number; latest: { at: number }[] }>();
+    const all = await live();
+    expect(all.clicks).toBe(6);
+    expect(all.latest.map((click) => click.at)).toEqual([0, 1, 2, 3, 4].map((i) => now - i));
+    expect(JSON.stringify(all)).not.toContain('v1');
+    expect(await live('?slug=form')).toMatchObject({ clicks: 0, latest: [{ slug: 'form', qr: false }] });
   });
 
   it('gives each link its last 14 days', async () => {
@@ -155,7 +182,7 @@ describe('GET /api/analytics', () => {
     const res = await owner('/api/analytics/export?slug=dinner&days=7');
     expect(res.headers.get('content-disposition')).toContain('sees-links-dinner-7-days.csv');
     const [header, row] = (await res.text()).split('\r\n');
-    expect(header).toBe('time,slug,country,city,device,browser,source,qr');
+    expect(header).toBe('time,slug,country,city,device,os,browser,source,qr');
     expect(row).toContain(`"'=cmd""x"`);
     expect(row).not.toContain('v1');
   });
@@ -228,7 +255,7 @@ describe('audit log', () => {
 
   it('needs a login', async () => {
     const visitor = await as('nobody@example.com', 'x');
-    for (const path of ['/api/analytics', '/api/analytics/export', '/api/audit']) {
+    for (const path of ['/api/analytics', '/api/analytics/live', '/api/analytics/export', '/api/audit']) {
       expect((await visitor(path)).status).toBe(401);
     }
   });

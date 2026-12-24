@@ -113,10 +113,10 @@ describe('people', () => {
     expect(again.headers.get('location')).toBe('/?error=wrong');
   });
 
-  it('lets admins look but not change', async () => {
+  it('keeps the People list to the owner', async () => {
     const { person } = await addAdmin('look@example.com');
     const admin = await as(person.email, person.password);
-    expect((await admin('/api/people')).status).toBe(200);
+    expect((await admin('/api/people')).status).toBe(403);
     expect((await admin('/api/people', 'POST', { email: 'n@example.com' })).status).toBe(403);
     expect((await admin('/api/people/look%40example.com', 'DELETE')).status).toBe(403);
   });

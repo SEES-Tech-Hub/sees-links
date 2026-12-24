@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#01221a" />
+    <meta name="robots" content="noindex" />
+    <title>Log in | SEES Links</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/src/fonts/oswald-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="emblem" viewBox="0 0 100 100" fill="none">
+        <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <g id="side"><path d="M50 33V14M43 35V26L35 18M57 35V26L65 18"/><circle cx="50" cy="10" r="3.2"/><circle cx="32.5" cy="15.5" r="3.2"/><circle cx="67.5" cy="15.5" r="3.2"/></g>
+          <use href="#side" transform="rotate(90 50 50)" /><use href="#side" transform="rotate(180 50 50)" /><use href="#side" transform="rotate(270 50 50)" />
+        </g>
+        <circle cx="50" cy="50" r="8.5" fill="currentColor" /><circle cx="50" cy="50" r="14.75" stroke="currentColor" stroke-width="6.5" />
+      </symbol>
+    </svg>
+    <main class="relative flex min-h-dvh flex-col justify-between gap-10 overflow-hidden px-5 pt-4 pb-12 sm:px-12 sm:pt-7 sm:pb-16">
+      <svg aria-hidden="true" class="emblem-in pointer-events-none absolute -top-[70px] -right-[130px] size-[420px] text-emblem lg:-top-[30px] lg:-right-[150px] lg:size-[960px]"><use href="#emblem" /></svg>
+      <div class="rise relative flex h-12 items-center gap-2.5 text-brand">
+        <svg role="img" aria-label="SEES logo" class="size-[34px]"><use href="#emblem" /></svg>
+        <span class="font-heading text-xl font-medium">SEES Links</span>
+      </div>
+      <!-- Plain HTML on purpose: it shows at once and works before any script loads. -->
+      <form id="login" method="post" action="/api/login" class="relative flex w-full flex-col gap-5 sm:max-w-[360px]">
+        <h1 class="rise text-4xl sm:text-[2.75rem]" style="--i: 1">Log in</h1>
+        <p id="problem" role="alert" class="hidden font-medium text-destructive"></p>
+        <div class="rise" style="--i: 2">
+          <label for="email" class="mb-2 block text-[0.9375rem] text-muted-foreground">Email</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute top-4 left-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg></span>
+            <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" required class="h-13 w-full rounded-xl border border-input bg-muted pl-12 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring pr-4" />
+          </div>
+        </div>
+        <div class="rise" style="--i: 3">
+          <label for="password" class="mb-2 block text-[0.9375rem] text-muted-foreground">Password</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute top-4 left-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg></span>
+            <input id="password" name="password" type="password" autocomplete="current-password" required class="h-13 w-full rounded-xl border border-input bg-muted pl-12 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring pr-14" />
+            <button id="show" type="button" aria-controls="password" aria-label="Show password" aria-pressed="false" hidden class="absolute inset-y-1 right-1 grid w-11 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" /></svg></button>
+          </div>
+        </div>
+        <button id="submit" class="rise mt-1 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/88 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60" style="--i: 4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-[1.125rem]"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" /></svg><span>Log in</span></button>
+        <p class="rise text-[0.9375rem] text-muted-foreground" style="--i: 5">Lost your password? Ask the owner for a new one.</p>
+      </form>
+    </main>
+    <script type="module" src="/src/login.ts"></script>
+  </body>
+</html>
