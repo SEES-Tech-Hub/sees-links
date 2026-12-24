@@ -37,11 +37,11 @@ analytics.get('/', async (c) => {
 
   const totals = `select count(*) as clicks, count(distinct visitor) as visitors,
     coalesce(sum(qr), 0) as qr from clicks where $where`;
-  const top = (column: string) =>
-    query(`select ${column} as name, count(*) as clicks from clicks where $where
+  const top = (column: string, extra = '') =>
+    query(`select ${column} as name, count(*) as clicks from clicks where $where${extra}
       group by ${column} order by clicks desc, name limit 8`);
 
-  const [current, previous, series, hours, countries, cities, devices, browsers, sources, links, first] =
+  const [current, previous, series, hours, countries, cities, devices, systems, browsers, sources, links, first] =
     await c.env.DB.batch<Record<string, unknown>>([
       query(totals),
       // The same stretch of time just before, so today isn't compared with a full day.
@@ -54,9 +54,10 @@ analytics.get('/', async (c) => {
       top('country'),
       top('city'),
       top('device'),
+      top('os', ' and os is not null'), // null before migration 0004
       top('browser'),
       top('source'),
-      query(`select c.slug, count(*) as clicks, l.target, l.disabled from clicks c
+      query(`select c.slug, count(*) as clicks, count(distinct visitor) as visitors, l.target, l.disabled from clicks c
         join links l on l.slug = c.slug where ${slug ? 'c.slug = ?3 and ' : ''}at >= ?1 and at < ?2
         group by c.slug order by clicks desc, c.slug limit 8`),
       c.env.DB.prepare('select min(at) as at from clicks'),
@@ -76,11 +77,39 @@ analytics.get('/', async (c) => {
     countries: countries.results,
     cities: cities.results,
     devices: devices.results,
+    systems: systems.results,
     browsers: browsers.results,
     sources: sources.results,
     links: links.results.map((row) => ({ ...row, disabled: Boolean(row.disabled) })),
     /** Unix time of the first detailed click. Earlier clicks are only in each link's total. */
     recording_since: first.results[0]?.at ?? null,
+  });
+});
+
+const LIVE_MINUTES = 30;
+
+/**
+ * What's happening now. The admin asks for this every 30 seconds, so it only
+ * reads a few rows through an index. The full numbers above scan far more.
+ */
+analytics.get('/live', async (c) => {
+  const slug = c.req.query('slug') || null;
+  const bind = (sql: string, ...values: unknown[]) =>
+    c.env.DB.prepare(sql).bind(...values, ...(slug ? [slug] : []));
+  const [recent, latest] = await c.env.DB.batch<Record<string, unknown>>([
+    bind(
+      `select count(*) as clicks from clicks where at >= ?1${slug ? ' and slug = ?2' : ''}`,
+      now() - LIVE_MINUTES * 60,
+    ),
+    bind(
+      `select id, slug, at, country, city, device, os, source, qr from clicks
+       ${slug ? 'where slug = ?1' : ''} order by at desc limit 5`,
+    ),
+  ]);
+  return c.json({
+    minutes: LIVE_MINUTES,
+    clicks: recent.results[0]?.clicks ?? 0,
+    latest: latest.results.map((row) => ({ ...row, qr: Boolean(row.qr) })),
   });
 });
 
@@ -90,14 +119,14 @@ const cell = (value: unknown) => {
   return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
 };
 
-const CSV_COLUMNS = ['time', 'slug', 'country', 'city', 'device', 'browser', 'source', 'qr'];
+const CSV_COLUMNS = ['time', 'slug', 'country', 'city', 'device', 'os', 'browser', 'source', 'qr'];
 const CSV_LIMIT = 50_000;
 
 analytics.get('/export', async (c) => {
   const { days, from, slug } = filters(c);
   const { results } = await c.env.DB.prepare(
     `select strftime('%Y-%m-%d %H:%M:%S', at + ${LAGOS}, 'unixepoch') as time, slug, country, city,
-       device, browser, source, case qr when 1 then 'yes' else 'no' end as qr
+       device, os, browser, source, case qr when 1 then 'yes' else 'no' end as qr
      from clicks where at >= ?1${slug ? ' and slug = ?2' : ''} order by at desc limit ${CSV_LIMIT}`,
   )
     .bind(...(slug ? [from, slug] : [from]))

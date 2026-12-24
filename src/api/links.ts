@@ -26,14 +26,14 @@ const toLinkJson = (row: LinkRow) => ({
 });
 
 const ERRORS = {
-  invalid_slug: [400, 'Slugs use letters, numbers and dashes, up to 64 characters.'],
-  reserved_slug: [400, 'That slug is reserved. Try another one.'],
+  invalid_slug: [400, 'Short names use letters, numbers and dashes, up to 64 characters.'],
+  reserved_slug: [400, "That name is used by the site itself. Try another one."],
   invalid_target: [
     400,
     "The destination must be a web address starting with http:// or https://, and can't point back to go.seesunilag.com.",
   ],
   invalid_request: [400, "That request didn't make sense."],
-  slug_taken: [409, 'That slug is taken. Try another one.'],
+  slug_taken: [409, 'That name is taken. Try another one.'],
   not_found: [404, "That link doesn't exist."],
 } as const;
 

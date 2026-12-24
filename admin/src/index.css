@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./fonts/fonts.css";
+
+/* Both looks follow the device. Every colour lives here, once per look. */
+:root {
+  color-scheme: light dark;
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #101917;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #f1f5f3;
+  --hover: #e3ebe7;
+  --border: #e3eae7;
+  --input: #7a8c85;
+  --ring: #1d7a61;
+  --primary: #013f31;
+  --accent: #f1f5f3;
+  --destructive: #a32332;
+  --brand: #013f31;
+  --emblem: #e6ecea;
+  --rank: #dfeae6;
+  --bar: #a9c6bc;
+  --visitors: #b86e00;
+  --tone: #5b9c88;
+  --dock: #01261d;
+  --plus: #ffb703;
+  --toast: #01261d;
+  --scrim: rgb(1 30 22 / 0.5);
+  --segment: #ffffff;
+  --muted-foreground: #56655f;
+  --primary-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  --dock-active: #95fde2;
+  --dock-idle: #cfe0da;
+  --plus-foreground: #01261d;
+  --toast-foreground: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #01221a;
+    --foreground: #f0f7f4;
+    --card: #07332a;
+    --popover: #0a3a2f;
+    --muted: #07332a;
+    --hover: #0d4437;
+    --border: #0e3d32;
+    --input: #6f978a;
+    --ring: #95fde2;
+    --primary: #95fde2;
+    --accent: #14493c;
+    --destructive: #ff9d9d;
+    --brand: #95fde2;
+    --emblem: #19453a;
+    --rank: #0d4437;
+    --bar: #2b705d;
+    --visitors: #ffb703;
+    --tone: #3f9b82;
+    --dock: #0b4033;
+    --plus: #95fde2;
+    --toast: #f0f7f4;
+    --scrim: rgb(0 12 9 / 0.72);
+    --segment: #0d4437;
+    --muted-foreground: #a6c4ba;
+    --primary-foreground: #01261d;
+    --destructive-foreground: #2b0508;
+    --dock-active: #95fde2;
+    --dock-idle: #cfe0da;
+    --plus-foreground: #01261d;
+    --toast-foreground: #01261d;
+  }
+}
+
+/* Dialogs and menus sit on a lighter green at night, so the greys on them shift too. */
+@media (prefers-color-scheme: dark) {
+  [data-slot="dialog-content"],
+  [data-slot$="menu-content"],
+  [data-slot="select-content"] {
+    --muted: #14493c;
+    --hover: #1b5748;
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Oswald", "Arial Narrow", ui-sans-serif, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-hover: var(--hover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-destructive: var(--destructive);
+  --color-brand: var(--brand);
+  --color-emblem: var(--emblem);
+  --color-rank: var(--rank);
+  --color-bar: var(--bar);
+  --color-visitors: var(--visitors);
+  --color-tone: var(--tone);
+  --color-dock: var(--dock);
+  --color-plus: var(--plus);
+  --color-toast: var(--toast);
+  --color-scrim: var(--scrim);
+  --color-segment: var(--segment);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-dock-active: var(--dock-active);
+  --color-dock-idle: var(--dock-idle);
+  --color-plus-foreground: var(--plus-foreground);
+  --color-toast-foreground: var(--toast-foreground);
+  --color-card-foreground: var(--foreground);
+  --color-popover-foreground: var(--foreground);
+  --color-accent-foreground: var(--foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans text-foreground;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-dvh antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-medium tracking-tight text-balance;
+  }
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="menuitem"],
+  [role="option"] {
+    cursor: pointer;
+  }
+}
+
+/* The emblem's circuit traces draw in and out while something loads. */
+@keyframes sees-trace {
+  0% { stroke-dashoffset: 1; }
+  45%, 55% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+.sees-traces-animate .sees-trace {
+  stroke-dasharray: 1;
+  animation: sees-trace 1.8s var(--ease-soft) infinite;
+}
+
+/* Login and 404 pages: each piece settles in, one after another. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.rise {
+  animation: rise 360ms var(--ease-soft) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* The big emblem turns a little as it fades in. */
+@keyframes emblem-in {
+  from { opacity: 0; transform: rotate(-12deg); }
+}
+.emblem-in {
+  animation: emblem-in 700ms var(--ease-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .emblem-in, .sees-traces-animate .sees-trace {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}

@@ -22,12 +22,13 @@ Open <http://localhost:8787> and log in with `owner@example.com` and `password` 
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Builds the admin UI, updates the local database and runs the Worker on port 8787 |
-| `pnpm dev:admin` | Runs only the admin UI on port 5173, with mock data and live reload |
+| `pnpm dev:admin` | Runs the admin UI on port 5173 with live reload. Needs `pnpm dev` running too. |
+| `pnpm db:seed` | Fills your local database with sample links and clicks, replacing what's there |
 | `pnpm test` | Runs the tests. Run `pnpm build` once first. |
 | `pnpm check` | Everything CI runs: build, types, lint and tests. Run it before you push. |
 | `pnpm run deploy` | Tayo only, and rarely needed: merging to `main` deploys by itself. |
 
-To run the admin UI with live reload against the real API, keep `pnpm dev` running and log in at port 8787, then start `VITE_API=real pnpm dev:admin` in a second terminal. In PowerShell: `$env:VITE_API='real'; pnpm dev:admin`.
+For live reload, keep `pnpm dev` running and log in at port 8787, then start `pnpm dev:admin` in a second terminal and open <http://localhost:5173/admin/>.
 
 ## Where things go
 
@@ -39,5 +40,4 @@ To run the admin UI with live reload against the real API, keep `pnpm dev` runni
 | `src/auth.ts` | Login, logout and the check on `/api/*` |
 | `migrations/` | Database changes, numbered. Never edit one that's already live; add a new one. |
 | `test/` | Tests. They run in the real Workers runtime with every migration applied. |
-| `admin/` | The admin UI, a separate Vite package |
-| `public/` | The login and 404 pages |
+| `admin/` | The admin UI, login page and 404 page, a separate Vite package |

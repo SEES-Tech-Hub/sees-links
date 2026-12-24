@@ -58,9 +58,26 @@ All of these ship at launch.
 | A7 | The admin page lists all links, newest first, with: slug, target, clicks, last clicked, created by, and status. |
 | A8 | An admin can **search** links by slug or target. |
 | A9 | One tap **copies** the full short URL. |
-| A10 | An admin can **download a QR code** (PNG) for any link. |
+| A10 | An admin can **download or share a QR code** (PNG) for any link. |
 | A11 | The admin page shows who is signed in. |
 | A12 | The admin page works on a phone, since most links get made from one. |
+
+### Analytics
+
+| ID | Requirement |
+|---|---|
+| N1 | For all links, or for one: clicks, visitors and QR scans over 7, 30, 90 or 365 days, compared with the time before. |
+| N2 | Where clicks came from: site or app, country, city, device, phone or computer type, and browser. Also the busiest hours. |
+| N3 | Clicks in the last 30 minutes and the latest five, refreshed every 30 seconds. |
+| N4 | Clicks download as CSV. |
+| N5 | No IP addresses are stored. A visitor is an anonymous code that changes every day, so someone who comes back another day counts again. |
+
+### Audit log (owner only)
+
+| ID | Requirement |
+|---|---|
+| L1 | Records logins, failed logins, and every change to links and people. Nobody can edit it. |
+| L2 | The owner can filter it by person, action and date. |
 
 ### Managing access (owner only)
 
@@ -70,7 +87,7 @@ All of these ship at launch.
 | P2 | The owner can **add** someone by email. The app generates their password and shows it once, for the owner to send them. |
 | P3 | The owner can **remove** someone. They're logged out at once and their password stops working. A lost password is fixed by removing and re-adding the person. |
 | P4 | The owner can't be removed, and there's always exactly one owner. The owner's email and password are Cloudflare secrets, not stored in the repo. |
-| P5 | Admins can see the People list but can't change it. |
+| P5 | Only the owner can see the People list. Other admins don't get the screen, and the API refuses them. |
 | P6 | At launch the only person with access is the owner (Tayo). |
 
 ### Access and security
@@ -96,7 +113,6 @@ All of these ship at launch.
 
 - Anyone without access creating links
 - More than two roles (owner and admin)
-- Per-click analytics (country, device, referrer)
 - Link expiry dates and scheduled links
 - Custom domains other than `go.seesunilag.com`
 - Bulk import
@@ -113,3 +129,4 @@ All of these ship at launch.
 - **16 Dec:** at launch only the owner has access. The owner adds more people from the People screen (P1–P6).
 - **16 Dec:** random slugs are 6 mixed-case letters (A2). Custom slugs stay lowercase (A2b).
 - **23 Dec:** login is email and password, built into the app. Cloudflare Access was dropped because Zero Trust asked for payment.
+- **24 Dec:** analytics and an audit log are in. People is visible to the owner only. The admin UI was redesigned, and light or dark follows the device.
