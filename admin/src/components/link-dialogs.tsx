@@ -64,15 +64,17 @@ export function SubmitButton({
   pending,
   icon: Icon,
   size,
+  className,
   children,
 }: {
   pending: boolean;
   icon: ComponentType;
   size?: "lg";
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <Button type="submit" size={size} disabled={pending}>
+    <Button type="submit" size={size} className={className} disabled={pending}>
       {pending ? <LoaderCircle className="animate-spin" /> : <Icon />}
       {children}
     </Button>
@@ -154,7 +156,7 @@ export function QuickCreate() {
             aria-invalid={form.badSlug}
             className={cn(field, "sm:w-56")}
           />
-          <SubmitButton pending={form.create.isPending} icon={Link2} size="lg">
+          <SubmitButton pending={form.create.isPending} icon={Link2} size="lg" className="rounded-full">
             Shorten
           </SubmitButton>
         </div>

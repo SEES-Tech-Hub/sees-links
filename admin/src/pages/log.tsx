@@ -74,7 +74,7 @@ export function Log() {
         <div className={cn("flex flex-col gap-8 transition-opacity", log.isPlaceholderData && "opacity-60")}>
           {[...days].map(([day, list]) => (
             <Section key={day}>
-              <h2 className="mb-1.5 text-[1.375rem]">{day}</h2>
+              <h2 className="mb-1.5 text-lg">{day}</h2>
               <ActivityList entries={list} />
             </Section>
           ))}

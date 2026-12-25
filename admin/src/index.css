@@ -3,9 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "./fonts/fonts.css";
 
-/* Both looks follow the device. Every colour lives here, once per look. */
+/* Light only. Every colour lives here. */
 :root {
-  color-scheme: light dark;
+  color-scheme: only light;
   --radius: 0.75rem;
   --background: #ffffff;
   --foreground: #101917;
@@ -39,54 +39,8 @@
   --toast-foreground: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #01221a;
-    --foreground: #f0f7f4;
-    --card: #07332a;
-    --popover: #0a3a2f;
-    --muted: #07332a;
-    --hover: #0d4437;
-    --border: #0e3d32;
-    --input: #6f978a;
-    --ring: #95fde2;
-    --primary: #95fde2;
-    --accent: #14493c;
-    --destructive: #ff9d9d;
-    --brand: #95fde2;
-    --emblem: #19453a;
-    --rank: #0d4437;
-    --bar: #2b705d;
-    --visitors: #ffb703;
-    --tone: #3f9b82;
-    --dock: #0b4033;
-    --plus: #95fde2;
-    --toast: #f0f7f4;
-    --scrim: rgb(0 12 9 / 0.72);
-    --segment: #0d4437;
-    --muted-foreground: #a6c4ba;
-    --primary-foreground: #01261d;
-    --destructive-foreground: #2b0508;
-    --dock-active: #95fde2;
-    --dock-idle: #cfe0da;
-    --plus-foreground: #01261d;
-    --toast-foreground: #01261d;
-  }
-}
-
-/* Dialogs and menus sit on a lighter green at night, so the greys on them shift too. */
-@media (prefers-color-scheme: dark) {
-  [data-slot="dialog-content"],
-  [data-slot$="menu-content"],
-  [data-slot="select-content"] {
-    --muted: #14493c;
-    --hover: #1b5748;
-  }
-}
-
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-heading: "Oswald", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -141,7 +95,7 @@
   h1,
   h2,
   h3 {
-    @apply font-heading font-medium tracking-tight text-balance;
+    @apply font-semibold tracking-[-0.03em] text-balance;
   }
   ::selection {
     background-color: var(--primary);

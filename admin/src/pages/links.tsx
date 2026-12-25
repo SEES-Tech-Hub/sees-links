@@ -3,7 +3,7 @@ import { ArrowDownWideNarrow, ChevronDown, ChevronLeft, Copy, ExternalLink, Plus
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { cn } from "cn";
-import { Analytics, LiveNow } from "@/components/analytics";
+import { Analytics } from "@/components/analytics";
 import { useApp } from "@/components/app-context";
 import { useEnableLink } from "@/components/link-dialogs";
 import { LinkMenu } from "@/components/link-menu";
@@ -76,7 +76,7 @@ export function Links({ slug }: { slug?: string }) {
 
   const list = (
     <Section className="lg:sticky lg:top-20 lg:-mx-4 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:pb-32">
-      <h1 className={cn("text-4xl", wide && "sr-only")}>Links</h1>
+      <h1 className={cn("text-3xl", wide && "sr-only")}>Links</h1>
       <div className="mt-3 flex gap-2 lg:sticky lg:top-0 lg:z-2 lg:mt-0 lg:bg-background lg:pb-2">
         <SearchField className="min-w-0 flex-1" />
         <SortMenu sort={sort} setSort={setSort} filter={filter} setFilter={setFilter} />
@@ -206,7 +206,7 @@ function LinkRow({ link, index, current }: { link: Link; index: number; current:
             {link.disabled ? "Turned off" : prettyTarget(link.target)}
           </span>
         </span>
-        <span className={cn("font-heading text-xl tabular-nums", current && "text-brand")}>
+        <span className={cn("font-semibold tabular-nums", current && "text-brand")}>
           {formatCount(link.clicks)}
           <span className="sr-only"> {link.clicks === 1 ? "click" : "clicks"}</span>
         </span>
@@ -223,7 +223,7 @@ function Detail({ link, wide }: { link: Link; wide: boolean }) {
     <article className="flex flex-col gap-7">
       <header className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0">
-          <Title className="text-4xl leading-tight break-all sm:text-[2.75rem]">/{link.slug}</Title>
+          <Title className="text-3xl leading-tight break-all sm:text-4xl">/{link.slug}</Title>
           <a
             href={link.target}
             target="_blank"
@@ -244,15 +244,13 @@ function Detail({ link, wide }: { link: Link; wide: boolean }) {
           <LinkMenu link={link} />
         </div>
       </header>
-      {link.disabled ? (
+      {link.disabled && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted p-4 pl-5">
           <p>This link is turned off, so it doesn’t open.</p>
           <Button disabled={enable.isPending} onClick={() => enable.mutate(link)}>
             <Power /> Turn on
           </Button>
         </div>
-      ) : (
-        <LiveNow slug={link.slug} className="-mt-2" />
       )}
       <Analytics slug={link.slug} />
       <p className="text-sm break-words text-muted-foreground">

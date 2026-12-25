@@ -155,18 +155,17 @@ describe('GET /api/analytics', () => {
     expect(data.systems).toEqual([{ name: 'Android', clicks: 1 }]);
   });
 
-  it('shows what is happening now, for all links or one', async () => {
+  it('shows the latest clicks, for all links or one', async () => {
     const owner = await asOwner();
     const now = Math.floor(Date.now() / 1000);
     for (let i = 0; i < 6; i++) await add('dinner', now - i);
-    await add('form', now - 31 * 60);
+    await add('form', now - 60);
     const live = async (query = '') =>
-      (await owner(`/api/analytics/live${query}`)).json<{ clicks: number; latest: { at: number }[] }>();
+      (await owner(`/api/analytics/live${query}`)).json<{ latest: { at: number }[] }>();
     const all = await live();
-    expect(all.clicks).toBe(6);
     expect(all.latest.map((click) => click.at)).toEqual([0, 1, 2, 3, 4].map((i) => now - i));
     expect(JSON.stringify(all)).not.toContain('v1');
-    expect(await live('?slug=form')).toMatchObject({ clicks: 0, latest: [{ slug: 'form', qr: false }] });
+    expect(await live('?slug=form')).toMatchObject({ latest: [{ slug: 'form', qr: false }] });
   });
 
   it('gives each link its last 14 days', async () => {

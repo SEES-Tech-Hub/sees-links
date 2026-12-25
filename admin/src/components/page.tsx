@@ -43,7 +43,7 @@ export function PageHeader({
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
     >
       <div className="min-w-0">
-        <h1 className="text-4xl leading-tight sm:text-[2.75rem]">{title}</h1>
+        <h1 className="text-3xl leading-tight sm:text-4xl">{title}</h1>
         {note && <div className="mt-1 max-w-[60ch] text-muted-foreground">{note}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

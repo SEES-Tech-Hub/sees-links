@@ -35,7 +35,7 @@ function TopBar() {
         className="flex items-center gap-2.5 rounded-md text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <SeesMark className="size-[2.125rem]" />
-        <span className="font-heading text-xl font-medium">SEES Links</span>
+        <span className="text-lg font-semibold tracking-tight">SEES Links</span>
       </a>
       <DropdownMenu>
         <DropdownMenuTrigger
