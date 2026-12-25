@@ -235,7 +235,7 @@ The owner appears with `"role": "owner"` and `added_by`/`added_at` set to `null`
 | Method | Path | Who | Returns |
 |---|---|---|---|
 | GET | `/api/analytics?days=&slug=` | owner, admin | Totals, clicks per day, and breakdowns. `days` is 7, 30, 90 or 365. The types are in `admin/src/lib/api.ts`. |
-| GET | `/api/analytics/live?slug=` | owner, admin | Clicks in the last 30 minutes and the latest five |
+| GET | `/api/analytics/live?slug=` | owner, admin | The latest five clicks |
 | GET | `/api/analytics/export?days=&slug=` | owner, admin | CSV download |
 | GET | `/api/audit?actor=&action=&from=&to=&before=` | owner | 50 entries at a time, newest first |
 

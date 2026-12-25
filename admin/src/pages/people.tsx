@@ -132,7 +132,7 @@ function AddPerson({ close }: { close: () => void }) {
               It’s only shown once. If it gets lost, remove them and add them again.
             </DialogDescription>
           </DialogHeader>
-          <output className="rounded-xl border border-input bg-background px-4 py-4 text-center font-mono text-xl break-all select-all">
+          <output className="rounded-xl border border-input bg-background px-4 py-4 text-center text-xl font-medium tracking-wide break-all select-all">
             {person.password}
           </output>
           <DialogFooter>

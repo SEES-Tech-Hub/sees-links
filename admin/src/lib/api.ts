@@ -51,8 +51,6 @@ export interface LiveClick {
 
 /** What's happening right now. Cheap to ask for, so it refreshes by itself. */
 export interface Live {
-  minutes: number;
-  clicks: number;
   latest: LiveClick[];
 }
 
@@ -149,7 +147,7 @@ export const api = {
     request<void>(`/api/people/${encodeURIComponent(email)}`, "DELETE"),
   analytics: (days: number, slug?: string) =>
     request<Analytics>(`/api/analytics?${query({ days, slug })}`),
-  live: (slug?: string) => request<Live>(`/api/analytics/live?${query({ slug })}`),
+  live: (slug: string) => request<Live>(`/api/analytics/live?${query({ slug })}`),
   exportUrl: (days: number, slug?: string) => `/api/analytics/export?${query({ days, slug })}`,
   audit: (filters: AuditFilters, before?: number) =>
     request<AuditPage>(`/api/audit?${query({ ...filters, before })}`),

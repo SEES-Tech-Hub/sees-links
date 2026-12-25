@@ -28,6 +28,7 @@ import { cn } from "cn";
 import { BarList, Donut, HourBars } from "@/components/charts";
 import { LoadError } from "@/components/page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type Analytics as Data, api } from "@/lib/api";
 import {
   capitalize,
@@ -67,27 +68,6 @@ const SOURCES: Record<string, Icon> = {
 };
 const sourceIcon = (label: string) => SOURCES[label] ?? Globe;
 
-/** Refreshes itself every 30 seconds while the page is open. */
-const useLive = (slug?: string) =>
-  useQuery({ queryKey: ["live", slug], queryFn: () => api.live(slug), refetchInterval: 30_000 });
-
-export function LiveNow({ slug, className }: { slug?: string; className?: string }) {
-  const { data } = useLive(slug);
-  return (
-    <p className={cn("flex min-h-6 items-center gap-2 text-muted-foreground", className)}>
-      {data && (
-        <>
-          <Radio aria-hidden className={cn("size-5 shrink-0", data.clicks > 0 && "text-brand")} />
-          <span>
-            <b className="font-semibold text-foreground">{plural(data.clicks, "click")}</b> in the last {data.minutes}{" "}
-            minutes
-          </span>
-        </>
-      )}
-    </p>
-  );
-}
-
 /** Everything we know about clicks, for all links or just one. */
 export function Analytics({ slug }: { slug?: string }) {
   const [days, setDays] = useState(30);
@@ -99,33 +79,58 @@ export function Analytics({ slug }: { slug?: string }) {
   });
 
   return (
-    <div className="flex flex-col gap-9 sm:gap-11">
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
-        <Segments label="What to show" options={VIEWS} value={view} onChange={setView} />
-        <Segments label="Time range" options={RANGES} value={days} onChange={setDays} />
+    <Tabs value={view} onValueChange={(value) => setView(value as typeof view)} className="gap-9 sm:gap-11">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <TabsList aria-label="What to show">
+          {VIEWS.map(({ value, label, icon: ViewIcon }) => (
+            <TabsTrigger key={value} value={value} className="h-9 px-4">
+              {view === value && <Highlight name="view" />}
+              <ViewIcon className="relative size-[1.125rem]" />
+              <span className="relative">{label}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <Tabs value={String(days)} onValueChange={(value) => setDays(Number(value))}>
+          <TabsList aria-label="Time range">
+            {RANGES.map(({ value, label }) => (
+              // Every range fills the same panel below, so there isn't one of its own to point to.
+              <TabsTrigger key={value} value={String(value)} aria-controls={undefined} className="h-7 px-3 text-sm">
+                {days === value && <Highlight name="days" />}
+                <span className="relative">{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
-      {error && !data ? (
-        <LoadError error={error} retry={refetch} />
-      ) : !data ? (
-        <Loading />
-      ) : (
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={view}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={soft}
-          >
-            <div className={cn("flex flex-col gap-9 transition-opacity sm:gap-11", isPlaceholderData && "opacity-55")}>
-              {view === "clicks" ? <Clicks data={data} slug={slug} /> : <Visitors data={data} slug={slug} />}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      )}
-    </div>
+      <TabsContent value={view}>
+        {error && !data ? (
+          <LoadError error={error} retry={refetch} />
+        ) : !data ? (
+          <Loading />
+        ) : (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={view}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={soft}
+            >
+              <div className={cn("flex flex-col gap-9 transition-opacity sm:gap-11", isPlaceholderData && "opacity-55")}>
+                {view === "clicks" ? <Clicks data={data} slug={slug} /> : <Visitors data={data} slug={slug} />}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }
+
+/** The white pill behind the chosen tab. It slides from one to the next. */
+const Highlight = ({ name }: { name: string }) => (
+  <motion.span aria-hidden layoutId={name} transition={soft} className="absolute inset-0 rounded-lg bg-segment" />
+);
 
 function Loading() {
   return (
@@ -137,52 +142,6 @@ function Loading() {
         ))}
       </div>
       <Skeleton className="h-64" />
-    </div>
-  );
-}
-
-/** A row of choices where one is always picked. The highlight slides between them. */
-function Segments<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly { value: T; label: string; icon?: Icon }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex rounded-xl bg-muted p-1">
-      {options.map(({ value: option, label: text, icon: OptionIcon }) => {
-        const on = option === value;
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(option)}
-            className={cn(
-              "relative flex h-11 flex-1 items-center justify-center rounded-[0.55rem] px-3 font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
-              on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {on && (
-              <motion.span
-                aria-hidden
-                layoutId={label}
-                transition={soft}
-                className="absolute inset-0 rounded-[0.55rem] bg-segment"
-              />
-            )}
-            <span className="relative flex items-center gap-2">
-              {OptionIcon && <OptionIcon className="size-[1.125rem]" />}
-              {text}
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -203,7 +162,7 @@ function Stat({ icon: StatIcon, label, value, note, percent }: { icon: Icon; lab
         <StatIcon className="size-5 text-brand" /> {label}
       </dt>
       <dd className="mt-1.5">
-        <span className="block font-heading text-4xl leading-[1.1] font-medium tabular-nums sm:text-[2.75rem]">{value}</span>
+        <span className="block text-3xl leading-[1.15] font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl">{value}</span>
         <span className={cn("mt-0.5 flex min-h-5 items-center gap-1 text-sm", percent && percent > 0 ? "text-brand" : "text-muted-foreground")}>
           {percent ? (
             <>
@@ -222,7 +181,7 @@ function Stat({ icon: StatIcon, label, value, note, percent }: { icon: Icon; lab
 function Block({ icon: BlockIcon, title, children, className }: { icon: Icon; title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("min-w-0", className)}>
-      <h2 className="mb-3 flex items-center gap-2.5 font-sans text-[1.0625rem] font-semibold tracking-normal">
+      <h2 className="mb-3 flex items-center gap-2.5 text-[1.0625rem] tracking-normal">
         <BlockIcon className="size-5 text-brand" /> {title}
       </h2>
       {children}
@@ -272,7 +231,7 @@ function Clicks({ data, slug }: { data: Data; slug?: string }) {
         )}
       </div>
       {totals.clicks > 0 && (
-        <div className={GRID}>
+        <div className={slug ? GRID : "flex flex-col gap-9 sm:gap-11"}>
           {!slug && (
             <Block icon={Link2} title="Top links">
               <BarList
@@ -283,17 +242,10 @@ function Clicks({ data, slug }: { data: Data; slug?: string }) {
               />
             </Block>
           )}
-          {slug && (
-            <Block icon={Clock} title="Busiest hours">
-              <HourBars hours={data.hours} />
-            </Block>
-          )}
-          <Latest slug={slug} />
-          {!slug && (
-            <Block icon={Clock} title="Busiest hours" className="md:col-span-2">
-              <HourBars hours={data.hours} />
-            </Block>
-          )}
+          <Block icon={Clock} title="Busiest hours">
+            <HourBars hours={data.hours} />
+          </Block>
+          {slug && <Latest slug={slug} />}
         </div>
       )}
     </>
@@ -313,8 +265,9 @@ function LinksInUse() {
   );
 }
 
-function Latest({ slug }: { slug?: string }) {
-  const { data } = useLive(slug);
+/** One link's last five clicks. Refreshes itself every 30 seconds while the page is open. */
+function Latest({ slug }: { slug: string }) {
+  const { data } = useQuery({ queryKey: ["live", slug], queryFn: () => api.live(slug), refetchInterval: 30_000 });
   return (
     <Block icon={Radio} title="Latest clicks">
       <ul className="flex flex-col">
@@ -322,14 +275,13 @@ function Latest({ slug }: { slug?: string }) {
           {data?.latest.map((click, index) => {
             const DeviceIcon = deviceIcon(deviceName(click.device));
             const place = click.city ?? countryName(click.country);
-            const details = [click.qr ? "QR code" : sourceName(click.source), click.os ?? deviceName(click.device)];
             return (
               <motion.li key={click.id} layout="position" {...row(index)} className="flex h-[3.25rem] items-center gap-3">
                 <DeviceIcon className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1 leading-snug">
-                  <p className="truncate font-medium">{slug ? place : `/${click.slug}`}</p>
+                  <p className="truncate font-medium">{place}</p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {(slug ? details : [place, ...details]).join(", ")}
+                    {click.qr ? "QR code" : sourceName(click.source)}, {click.os ?? deviceName(click.device)}
                   </p>
                 </div>
                 <time dateTime={new Date(click.at * 1000).toISOString()} className="text-sm text-muted-foreground tabular-nums">

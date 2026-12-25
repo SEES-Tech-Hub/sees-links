@@ -28,7 +28,7 @@ Open <http://localhost:8787> and log in with `owner@example.com` and `password` 
 | `pnpm check` | Everything CI runs: build, types, lint and tests. Run it before you push. |
 | `pnpm run deploy` | Tayo only, and rarely needed: merging to `main` deploys by itself. |
 
-For live reload, keep `pnpm dev` running and log in at port 8787, then start `pnpm dev:admin` in a second terminal and open <http://localhost:5173/admin/>.
+For live reload, keep `pnpm dev` running, start `pnpm dev:admin` in a second terminal and log in at <http://localhost:5173>.
 
 ## Where things go
 

@@ -12,7 +12,7 @@ Login and 404 are plain HTML, so they show up before any script loads.
 
 ## Run it
 
-Start the real API with `pnpm dev` in the repo root and log in at <http://localhost:8787>. For live reload while you work on the UI, also run `pnpm dev:admin` and open <http://localhost:5173/admin/>. It uses the API on port 8787.
+Start the real API with `pnpm dev` in the repo root. For live reload while you work on the UI, also run `pnpm dev:admin` and log in at <http://localhost:5173>. It uses the API on port 8787.
 
 `pnpm db:seed` fills your local database with sample links and clicks.
 
@@ -20,14 +20,14 @@ Start the real API with `pnpm dev` in the repo root and log in at <http://localh
 
 | Path | What |
 |---|---|
-| `src/index.css` | Every colour, once for light and once for dark |
+| `src/index.css` | Every colour |
 | `src/pages/` | Overview, Links, People, Audit log |
 | `src/components/` | Pieces those pages share. `ui/` is shadcn. |
 | `src/lib/api.ts` | The API client and its types |
 
 ## Rules
 
-- Light or dark follows the device. There's no switch. Use the colour names from `index.css` (`bg-muted`, `text-brand`), never a hex value, and check both.
-- Oswald for headings, Inter for everything else.
+- Light mode only. Use the colour names from `index.css` (`bg-muted`, `text-brand`), never a hex value.
+- Geist is the only font.
 - Phones first: it must work at 320 px wide, with buttons at least 44 px tall.
 - People and Audit log are only for the owner. The API enforces this too.

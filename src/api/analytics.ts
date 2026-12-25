@@ -86,31 +86,19 @@ analytics.get('/', async (c) => {
   });
 });
 
-const LIVE_MINUTES = 30;
-
 /**
- * What's happening now. The admin asks for this every 30 seconds, so it only
+ * The latest clicks. The admin asks for this every 30 seconds, so it only
  * reads a few rows through an index. The full numbers above scan far more.
  */
 analytics.get('/live', async (c) => {
   const slug = c.req.query('slug') || null;
-  const bind = (sql: string, ...values: unknown[]) =>
-    c.env.DB.prepare(sql).bind(...values, ...(slug ? [slug] : []));
-  const [recent, latest] = await c.env.DB.batch<Record<string, unknown>>([
-    bind(
-      `select count(*) as clicks from clicks where at >= ?1${slug ? ' and slug = ?2' : ''}`,
-      now() - LIVE_MINUTES * 60,
-    ),
-    bind(
-      `select id, slug, at, country, city, device, os, source, qr from clicks
-       ${slug ? 'where slug = ?1' : ''} order by at desc limit 5`,
-    ),
-  ]);
-  return c.json({
-    minutes: LIVE_MINUTES,
-    clicks: recent.results[0]?.clicks ?? 0,
-    latest: latest.results.map((row) => ({ ...row, qr: Boolean(row.qr) })),
-  });
+  const { results } = await c.env.DB.prepare(
+    `select id, slug, at, country, city, device, os, source, qr from clicks
+     ${slug ? 'where slug = ?1' : ''} order by at desc limit 5`,
+  )
+    .bind(...(slug ? [slug] : []))
+    .all();
+  return c.json({ latest: results.map((row) => ({ ...row, qr: Boolean(row.qr) })) });
 });
 
 /** Quotes a CSV cell and stops spreadsheets running it as a formula. */

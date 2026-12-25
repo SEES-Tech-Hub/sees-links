@@ -68,7 +68,7 @@ All of these ship at launch.
 |---|---|
 | N1 | For all links, or for one: clicks, visitors and QR scans over 7, 30, 90 or 365 days, compared with the time before. |
 | N2 | Where clicks came from: site or app, country, city, device, phone or computer type, and browser. Also the busiest hours. |
-| N3 | Clicks in the last 30 minutes and the latest five, refreshed every 30 seconds. |
+| N3 | Each link's latest five clicks, refreshed every 30 seconds. |
 | N4 | Clicks download as CSV. |
 | N5 | No IP addresses are stored. A visitor is an anonymous code that changes every day, so someone who comes back another day counts again. |
 
@@ -129,4 +129,5 @@ All of these ship at launch.
 - **16 Dec:** at launch only the owner has access. The owner adds more people from the People screen (P1–P6).
 - **16 Dec:** random slugs are 6 mixed-case letters (A2). Custom slugs stay lowercase (A2b).
 - **23 Dec:** login is email and password, built into the app. Cloudflare Access was dropped because Zero Trust asked for payment.
-- **24 Dec:** analytics and an audit log are in. People is visible to the owner only. The admin UI was redesigned, and light or dark follows the device.
+- **24 Dec:** analytics and an audit log are in. People is visible to the owner only. The admin UI was redesigned.
+- **25 Dec:** light mode only, and Geist is the only font.

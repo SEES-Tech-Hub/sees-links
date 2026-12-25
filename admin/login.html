@@ -3,12 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#01221a" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="robots" content="noindex" />
     <title>Log in | SEES Links</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preload" href="/src/fonts/oswald-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body>
@@ -25,11 +24,11 @@
       <svg aria-hidden="true" class="emblem-in pointer-events-none absolute -top-[70px] -right-[130px] size-[420px] text-emblem lg:-top-[30px] lg:-right-[150px] lg:size-[960px]"><use href="#emblem" /></svg>
       <div class="rise relative flex h-12 items-center gap-2.5 text-brand">
         <svg role="img" aria-label="SEES logo" class="size-[34px]"><use href="#emblem" /></svg>
-        <span class="font-heading text-xl font-medium">SEES Links</span>
+        <span class="text-lg font-semibold tracking-tight">SEES Links</span>
       </div>
       <!-- Plain HTML on purpose: it shows at once and works before any script loads. -->
       <form id="login" method="post" action="/api/login" class="relative flex w-full flex-col gap-5 sm:max-w-[360px]">
-        <h1 class="rise text-4xl sm:text-[2.75rem]" style="--i: 1">Log in</h1>
+        <h1 class="rise text-3xl sm:text-4xl" style="--i: 1">Log in</h1>
         <p id="problem" role="alert" class="hidden font-medium text-destructive"></p>
         <div class="rise" style="--i: 2">
           <label for="email" class="mb-2 block text-[0.9375rem] text-muted-foreground">Email</label>
